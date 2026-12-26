@@ -174,15 +174,17 @@ $('add').onsubmit=async e=>{e.preventDefault();const r=parse($('link').value.tri
 // ---- player ----
 let cur=null,pushed=false,order=[];
 const src=c=>{const i=encodeURIComponent(c.id),a=$('auto').checked;return c.p==='tt'?`https://www.tiktok.com/player/v1/${i}?autoplay=1&loop=${a?0:1}&rel=0&music_info=0&description=0`:c.p==='yt'?`https://www.youtube.com/embed/${i}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${a?'':`&loop=1&playlist=${i}`}`:`https://www.instagram.com/reel/${i}/embed/`};
+// a clip linked from elsewhere that today's list no longer holds still plays
+const stub=K=>{const m=/^(tt\d{15,21}|yt[\w-]{11}|ig[\w-]{8,14})$/.test(K);if(!m)return;const p=K.slice(0,2),id=K.slice(2);return{p,id,t:'',by:'',n:'',v:null,o:null,s:null,a:null,w:0,u:p==='tt'?`https://www.tiktok.com/@_/video/${id}`:p==='yt'?`https://www.youtube.com/watch?v=${id}`:`https://www.instagram.com/reel/${id}/`}};
 function play(K,push){
-  const c=D.find(c=>key(c)===K);if(!c)return;
+  const c=D.find(c=>key(c)===K)||stub(K);if(!c)return;
   if(!$('pl').open)order=list.some(c=>key(c)===K)?[...list]:[c,...list];
   cur=c;const f=$('fr');f.className=c.p;f.style.setProperty('--r',c.w?1.7778:.5625);f.style.backgroundImage=c.p==='ig'?'':`url("t/${encodeURIComponent(K)}.webp")`;
   const n=document.createElement('iframe');n.src=src(c);n.title=c.t;n.allow='autoplay; encrypted-media; fullscreen; picture-in-picture; web-share';n.allowFullscreen=true;n.referrerPolicy='strict-origin-when-cross-origin';
   if(c.p==='yt')n.onload=()=>n.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'https://www.youtube.com');
   window.FightStudio?.apply(f,null,c);f.replaceChildren(n);styles();if($('sty').value)window.FightStudio?.apply(f,$('sty').value,c);
   $('pn').innerHTML=`<div><b>${c.v==null?'–':num(c.v)}</b><span>views</span></div><div><b>${c.o==null?'–':x(c.o)}</b><span>outlier</span></div><div><b>${len(c.s)||'–'}</b><span>length</span></div>`;
-  $('pt').textContent=c.t;$('pb').textContent=`@${c.by} on ${PN[c.p]} · ${ago(c.a)}`;$('go').href=safe(c.u);$('go').textContent='Open on '+PN[c.p];$('ps').textContent=saved.has(K)?'Saved':'Save';$('pe').hidden=true;
+  $('pt').textContent=c.t;$('pb').textContent=!c.by?PN[c.p]:`@${c.by} on ${PN[c.p]} · ${ago(c.a)}`;$('go').href=safe(c.u);$('go').textContent='Open on '+PN[c.p];$('ps').textContent=saved.has(K)?'Saved':'Save';$('pe').hidden=true;
   const i=order.indexOf(c);$('pv1').disabled=i<=0;$('nx').disabled=i>=order.length-1;
   if(push&&!pushed){history.pushState(null,'','#v-'+K);pushed=true}else history.replaceState(null,'','#v-'+K);
   if(!$('pl').open)$('pl').showModal()}
