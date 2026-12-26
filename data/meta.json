@@ -1,21 +1,21 @@
 {
- "updated": "2026-12-26T04:26:10+00:00",
+ "updated": "2026-12-26T17:24:35+00:00",
  "clips": {
-  "tt": 270,
+  "tt": 297,
   "yt": 220,
-  "ig": 47
+  "ig": 50
  },
  "pages": {
-  "tt": 38,
-  "yt": 59,
-  "ig": 13
+  "tt": 41,
+  "yt": 58,
+  "ig": 14
  },
  "scanned": {
   "tiktok": 140,
   "youtube": 140,
-  "instagram": 149
+  "instagram": 152
  },
- "posts": 10544,
+ "posts": 10521,
  "follow": {
   "tt": [
    "impact.frames80",
@@ -40,7 +40,9 @@
    "aprilai.channel",
    "kumandgodev",
    "casperiggyfanpage",
-   "peakmo.anime"
+   "peakmo.anime",
+   "pixel2flash",
+   "legendscollidelab"
   ],
   "ig": [
    "klingai4k",
@@ -53,7 +55,10 @@
    "arcangrimstudios",
    "alfy_kidd",
    "heydin.ai",
-   "thebluehorizon_ai"
+   "thebluehorizon_ai",
+   "despicable.ai",
+   "snipyyz",
+   "vixalart"
   ],
   "yt": [
    "8BitTendies",
@@ -62,14 +67,11 @@
    "Alltime_Anime_AI",
    "AnimeAholicGamer",
    "AnimeClashStudio",
-   "AnimeKlashAI",
    "DRStudiosRBX",
    "DailyAnimeFightz",
-   "DreamAi-z6v",
    "Fx_Qz",
    "Gezzton",
    "GrimripaGaming",
-   "HasBeenCensoredByTheDeepState",
    "Himura509",
    "HumanAiSlop",
    "IndieAeon",
@@ -83,17 +85,16 @@
    "NikSav-t1m2d",
    "RIXX-EMON",
    "Ramenko1",
-   "Ricarlo_skits",
    "Snyder-l2m",
    "TheCosmoGenesis",
    "UCwUjq6Jw-5bfmwv00fSyuTw",
    "Uraharastudioo",
+   "VerseClashBattles",
    "Visualgastronomy",
    "WhatIfAnimeFights",
    "_SaiyanOfLegend",
    "ai_anime.irl.studio",
    "ai_art_insanity",
-   "anicrax7ha",
    "bbcthrowback",
    "dimeloluigi",
    "enemymind1",
@@ -108,13 +109,16 @@
    "mChemical",
    "nagosoto",
    "rahmanspace",
+   "ratseoj",
    "rawalmanga",
    "rlagusrlagus",
    "sezaruai",
+   "snipyyz",
    "traxeditzzz",
    "vixionVisuals",
    "warminsomnia-z2i",
-   "\ub9db\uc788\ub294_\ub030"
+   "\ub9db\uc788\ub294_\ub030",
+   "\ucd78\ud30cTV"
   ]
  }
 }
