@@ -1,0 +1,133 @@
+/* Fight Studio. Uses the site's --bg --ink --dim --line --soft --hit --hitink --show. */
+.stu{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:0 36px;align-items:start;padding-block:20px 60px;color:var(--ink)}
+.stu,.stu *,.stu-toast{box-sizing:border-box;min-width:0}
+.stu [hidden],.stu-toast[hidden]{display:none!important}
+.stu h2{font:400 21px/1.15 var(--show);margin:0 0 12px}
+.stu p{margin:0;max-width:62ch}
+.stu-dim{color:var(--dim);font-size:15px}
+.stu-dim:empty,.stu-note:empty,.stu-warn:empty{display:none}
+.stu-left{position:sticky;top:12px;display:grid;justify-items:center;gap:10px}
+.stu-right{display:grid;gap:0}
+.stu-sec{border-top:2px solid var(--line);padding:18px 0 24px;display:grid;gap:12px}
+.stu-sec h2{margin:0}
+.stu-note{border:2px solid var(--line);background:var(--soft);padding:10px 12px;margin-bottom:12px!important;max-width:none!important}
+.stu-warn{display:grid;gap:8px;margin-bottom:16px}
+.stu-warn p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:none;border:2px solid var(--hit);padding:8px 8px 8px 12px;font-weight:700}
+.stu-warn span{flex:1 1 200px;overflow-wrap:anywhere}
+
+/* phone */
+.stu-phone{position:relative;isolation:isolate;container-type:size;aspect-ratio:9/16;height:min(100dvh - 90px,675px);max-width:100%;overflow:hidden;border:2px solid var(--line);background:#0b0a0c;color:#fff;user-select:none;-webkit-user-select:none}
+.stu-phone.stu-empty{background:var(--soft)}
+.stu-media,.stu-tints,.stu-caps,.stu-app,.stu-over{position:absolute;inset:0}
+.stu-media canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stu-media iframe{position:absolute;border:0;display:block;max-width:none}
+.stu-hidden{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.stu-back{position:absolute;inset:-8%;background:var(--stu-pic,none) center/cover;filter:blur(18px) brightness(.45) var(--stu-f,brightness(1));transform:scaleX(var(--stu-flip,1))}
+.stu-tints,.stu-over{pointer-events:none}
+.stu-tint{position:absolute;inset:0;pointer-events:none}
+.stu-caps{pointer-events:none;overflow:hidden}
+.stu-caps>*{position:absolute;transform:translate(-50%,-50%);max-width:none}
+.stu-cap{pointer-events:auto;touch-action:none;cursor:grab;display:block}
+.stu-cap:active{cursor:grabbing}
+.stu-cap canvas{display:block}
+.stu-cap::after{content:"";position:absolute;inset:8% 4%;border:2px dashed #fff;outline:1px solid #0008;opacity:0;pointer-events:none}
+.stu-cap:hover::after,.stu-cap:focus::after{opacity:1}
+.stu-cap:focus-visible{outline:0}.stu-cap:focus-visible::after{border:3px solid var(--hit)}
+.stu-guide{position:absolute;inset:0 auto 0 50%;width:2px;margin-left:-1px;background:var(--hit);pointer-events:none}
+.stu-start{position:absolute;inset:0;margin:auto;width:max-content;height:48px}
+
+/* app layout over the phone, sized from the phone itself */
+.stu-app{pointer-events:none;font-size:3.5cqw;line-height:1.25;text-shadow:0 1px 3px #000a}
+.stu-zone{position:absolute;display:flex}
+.stu-zone.stu-bad{background:repeating-linear-gradient(45deg,#e4260c99 0 4px,#e4260c33 4px 10px);box-shadow:inset 0 0 0 2px var(--hit)}
+.stu-app svg{width:7.4cqw;height:7.4cqw;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 2px #0009)}
+.stu-app span{display:flex;flex-direction:column;align-items:center}
+.stu-z-top{align-items:center;justify-content:center;gap:5cqw;font-size:4.4cqw}
+.stu-z-rail{flex-direction:column;align-items:center;justify-content:space-between;font-size:3.1cqw}
+.stu-z-rail svg{fill:#fff}
+.stu-face{width:10cqw;height:10cqw;border:2px solid #fff;border-radius:50%;background:linear-gradient(135deg,#8d8794 50%,#4b4652 50%)}
+.stu-z-cap{flex-direction:column;justify-content:center;padding:0 3.5cqw;gap:.6cqw}
+.stu-app .stu-z-cap span{display:block}
+.stu-z-cap b{font-size:4.2cqw}
+.stu-app .stu-z-cap .stu-tune{display:flex;flex-direction:row;gap:1.4cqw}
+.stu-app .stu-tune svg{width:4cqw;height:4cqw}
+/* not quite opaque: Chrome drops the matching strip of a WebGL canvas under a fully opaque bar */
+.stu-z-tabs{background:#000000f5;align-items:center;justify-content:space-around;font-size:2.8cqw}
+.stu-zone.stu-z-tabs.stu-bad{background-color:#000000f5}
+
+/* controls */
+.stu-btn{min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;line-height:1.2;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;justify-self:start}
+.stu-btn:hover{background:var(--ink);color:var(--bg)}
+.stu-btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stu-btn.stu-hit{background:var(--hit);border-color:var(--hit);color:#fff}
+.stu-btn.stu-hit:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.stu-btn:disabled,.stu-btn:disabled:hover{background:var(--soft);border-color:var(--dim);color:var(--dim);cursor:not-allowed}
+.stu :focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.stu-transport,.stu-row{display:flex;flex-wrap:wrap;gap:8px}
+.stu-transport{justify-content:center}
+.stu-in{width:100%;min-height:44px;border:2px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:8px 12px}
+.stu textarea.stu-in{resize:vertical;display:block}
+.stu-field{display:grid;gap:4px;font-weight:700}
+.stu-field .stu-in{font-weight:400}
+.stu-seg{display:flex;border:2px solid var(--line);max-width:520px}
+.stu-seg button{flex:1 1 auto;min-height:44px;border:0;border-radius:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;line-height:1.15;padding:4px 10px;cursor:pointer}
+.stu-seg button+button{border-inline-start:2px solid var(--line)}
+.stu-seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stu-seg button:focus-visible,.stu-clips button:focus-visible{outline-offset:-3px}
+.stu-range{display:grid;font-weight:700;max-width:520px}
+.stu-range span{display:flex;justify-content:space-between}
+.stu-range output{font-variant-numeric:tabular-nums}
+.stu-range input{width:100%;height:44px;margin:0;accent-color:var(--hit);cursor:pointer}
+.stu-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
+.stu-check input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--hit)}
+.stu-chips{display:flex;flex-wrap:wrap;gap:8px}
+.stu-chip{min-height:44px;max-width:100%;padding:6px 14px;border:2px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;line-height:1.2;overflow-wrap:anywhere;cursor:pointer}
+.stu-chip:hover{border-color:var(--hit)}
+.stu-chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stu-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 8px}
+.stu-look{display:grid;gap:5px;align-content:start;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;line-height:1.2;text-align:start;padding:0;cursor:pointer}
+.stu-sw{position:relative;isolation:isolate;display:block;aspect-ratio:4/5;overflow:hidden;border:2px solid var(--line)}
+.stu-pic{position:absolute;inset:0;background:var(--stu-pic,none) center/cover,var(--stu-scene) center/cover}
+.stu-look:hover .stu-sw{border-color:var(--hit)}
+.stu-look[aria-pressed=true] .stu-sw{outline:4px solid var(--hit);outline-offset:-2px}
+.stu-look[aria-pressed=true]{color:var(--hitink)}
+.stu-now{font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:10px!important}
+.stu-clips{margin-top:8px;height:236px;overflow-y:auto;border:2px solid var(--line);overscroll-behavior:contain}
+.stu-clips>p{padding:12px}
+.stu-clips button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:58px;padding:0 10px 0 0;border:0;border-bottom:1px solid var(--dim);border-radius:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.stu-clips button:hover{background:var(--soft)}
+.stu-clips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stu-clips img{width:44px;height:58px;object-fit:cover;display:block;background:var(--soft)}
+.stu-clips b,.stu-clips small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stu-clips b{font-size:15px;line-height:1.3}.stu-clips small{font-size:14px}
+.stu-drop{position:relative;display:grid;gap:2px;border:2px dashed var(--line);padding:14px;cursor:pointer;max-width:520px;overflow-wrap:anywhere}
+.stu-drop span{color:var(--dim);font-size:15px}
+.stu-drop:hover,.stu-drop.stu-over-it{border-color:var(--hit);background:var(--soft)}
+.stu-drop:focus-within{outline:3px solid var(--hit);outline-offset:2px}
+.stu-drop+.stu-btn{margin-top:8px}
+.stu-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.stu-texts{display:grid;gap:12px;max-width:520px}
+.stu-text{border-inline-start:6px solid var(--soft);padding-inline-start:12px;display:grid;gap:10px}
+.stu-text.stu-sel{border-color:var(--hit)}
+.stu-more{display:grid;gap:10px}
+.stu-dots{display:flex;flex-wrap:wrap;gap:6px}
+.stu-dots button,.stu-dots input{width:44px;height:44px;padding:0;border:2px solid var(--line);border-radius:0;background:var(--c,var(--bg));cursor:pointer}
+.stu-dots button[aria-pressed=true]{outline:3px solid var(--hit);outline-offset:1px}
+.stu progress{width:100%;max-width:520px;height:14px;accent-color:var(--hit)}
+.stu-toast{position:fixed;inset:auto 0 18px;margin:auto;width:max-content;max-width:92vw;z-index:20;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 18px;min-height:56px;background:var(--ink);color:var(--bg);overflow-wrap:anywhere}
+.stu-toast button{min-height:44px;border:0;border-radius:0;background:var(--hit);color:#fff;font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
+
+/* any player box styled by apply() */
+.stu-box{isolation:isolate;overflow:hidden}
+/* No z-index, opacity, filter or transform on .stu-over or .stu-tints: any of them makes a new
+   stacking context, and then the tints stop blending with the player and just cover it. */
+
+@media(max-width:800px){
+  .stu{grid-template-columns:minmax(0,1fr);gap:0;padding-top:0}
+  .stu-left{top:0;z-index:4;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:12px;background:var(--bg);padding:8px 0;border-bottom:2px solid var(--line);margin-bottom:12px}
+  .stu-phone{height:min(46dvh,460px)}
+  .stu-transport{flex-direction:column;align-items:stretch}
+  .stu-transport .stu-btn{justify-self:stretch;padding-inline:10px}
+  .stu-sec{padding:16px 0 20px}
+  .stu-looks{grid-auto-flow:column;grid-template-columns:none;grid-template-rows:auto;grid-auto-columns:84px;overflow-x:auto;padding:4px 4px 8px;margin-inline:-4px}
+}
