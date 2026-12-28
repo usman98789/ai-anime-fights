@@ -10,11 +10,12 @@ from urllib.parse import urlsplit
 import webbrowser
 
 from .batch import ROOT, SONG_LIMIT, cache_song, resolve_song, run_batch
+from .fightedit import BRAND
 
 
 def dashboard(destination, local=False, port=8715, song_id=None):
     lock = Lock()
-    state = {"local": local, "running": False, "message": "", "saved": []}
+    state = {"local": local, "defaultSong": bool(song_id), "running": False, "message": "", "saved": []}
 
     def report(message):
         print(message, flush=True)
@@ -84,9 +85,17 @@ def dashboard(destination, local=False, port=8715, song_id=None):
                 if mime != "application/json" or not 0 < length <= 100_000:
                     raise ValueError
                 body = json.loads(self.rfile.read(length))
-                if not isinstance(body, dict) or not body.get("keys"):
+                keys = body.get("keys") if isinstance(body, dict) else None
+                if not isinstance(keys, list) or not keys or not all(isinstance(k, str) and k.strip() for k in keys):
                     raise ValueError
-                if song_id and not body.get("songId"):
+                if body.get("preset") == "makeanime":
+                    # Quick push uses fixed branding and prefers the private worker track.
+                    # Only the ordered clip selection and a fallback song come from the UI.
+                    track = song_id or body.get("songId")
+                    if not track:
+                        return self.respond(b'{"error":"Select a background song first."}', status=422)
+                    body = {"preset": "makeanime", "keys": keys, "texts": [BRAND], "text": BRAND, "songId": track}
+                elif song_id and not body.get("songId"):
                     body["songId"] = song_id
                 resolve_song(body, ROOT / ".batch" / "songs")
             except (ValueError, subprocess.SubprocessError):
@@ -103,7 +112,7 @@ def dashboard(destination, local=False, port=8715, song_id=None):
 
 def serve(destination, local=False, song_id=None):
     with dashboard(destination, local, song_id=song_id) as server:
-        url = f"http://127.0.0.1:{server.server_port}/#auto"
+        url = f"http://127.0.0.1:{server.server_port}/#clips"
         print(f"Open {url} and keep this terminal running.", flush=True)
         webbrowser.open(url)
         try:

@@ -175,8 +175,14 @@ def _run(destination, settings, report, work):
     journal = work / "pending.json"
     existing = destination.names()
     if journal.exists():
-        report("Resuming the previous batch with its saved order and texts.")
         state = json.loads(journal.read_text(encoding="utf-8"))
+        # Do not let one dashboard button silently finish a different preset.
+        previous = state["settings"].get("preset")
+        if previous != settings.get("preset"):
+            button = "Push to G Drive" if previous == "makeanime" else "Auto edit"
+            report(f"Resume the interrupted batch using {button} before starting another preset.")
+            return []
+        report("Resuming the previous batch with its saved order and texts.")
         settings = state["settings"]
         candidates = state["remaining"]
         sent = state["saved"]
