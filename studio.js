@@ -109,7 +109,7 @@ function clean(p) {
       style: TEXT_STYLES.some(s => s[0] === (t && t.style)) ? t.style : 'outline', color: colour(t && t.color)
     })),
     musicId: p.musicId ? String(p.musicId) : null, musicName: String(p.musicName || '').slice(0, 120),
-    musicVol: clamp(p.musicVol, 0, 100, 80), clipVol: clamp(p.clipVol, 0, 100, 100)
+    musicStart: clamp(p.musicStart, 0, 3600, 0), musicVol: clamp(p.musicVol, 0, 100, 80), clipVol: clamp(p.clipVol, 0, 100, 100)
   };
 }
 const copy = o => JSON.parse(JSON.stringify(o));
@@ -269,7 +269,7 @@ function embedSound(frame, clip, preset, report) {
     if (on) start(); else music.pause();
   }
   function tick(t) {
-    if (t < last - 1 && music) music.currentTime = 0;                 // the clip looped or was rewound
+    if (t < last - 1 && music) music.currentTime = preset.musicStart;                 // the clip looped or was rewound
     if (t > last && t - last < 2) setPlaying(true);
     last = t;
   }
@@ -305,7 +305,7 @@ function embedSound(frame, clip, preset, report) {
       musicId = p.musicId; dropMusic();
       const blob = musicId && await blobs.get(musicId);
       if (dead || musicId !== p.musicId) return;
-      if (blob) { dropMusic(); url = URL.createObjectURL(blob); music = new Audio(url); music.loop = true; if (playing) start(); }
+      if (blob) { dropMusic(); url = URL.createObjectURL(blob); music = new Audio(url); music.loop = true; music.currentTime = p.musicStart; if (playing) start(); }
     }
     if (music) music.volume = preset.musicVol / 100;
   }
@@ -320,7 +320,7 @@ function embedSound(frame, clip, preset, report) {
     update, stop, heard: () => heard,
     pauseClip() { if (clip.p === 'tt') tt('pause'); if (clip.p === 'yt') yt('pauseVideo'); },
     playClip() { if (clip.p === 'tt') tt('play'); if (clip.p === 'yt') yt('playVideo'); if (clip.p === 'ig') setPlaying(true); },
-    restart() { last = 0; if (music) music.currentTime = 0; if (clip.p === 'tt') tt('seekTo', 0); if (clip.p === 'yt') yt('seekTo', 0, true); session.playClip(); }
+    restart() { last = 0; if (music) music.currentTime = preset.musicStart; if (clip.p === 'tt') tt('seekTo', 0); if (clip.p === 'yt') yt('seekTo', 0, true); session.playClip(); }
   };
   live.add(session); update(preset);
   return session;
@@ -332,7 +332,9 @@ function apply(box, presetId, clip) {
   if (!box) return;
   const undo = applied.get(box);
   if (undo) undo();
-  const preset = presetId && find(presetId), frame = preset && box.querySelector('iframe');
+  // presetId may also be a preset object (the automatic edit makes one per clip)
+  const preset = presetId && (typeof presetId === 'object' ? clean(presetId) : find(presetId)), frame = preset && box.querySelector('iframe:not([data-back])');
+  const back = frame && box.querySelector('[data-back]');
   if (!frame) return;
   const p = copy(preset), look = resolve(p.look, p.strength), before = { filter: frame.style.filter, transform: frame.style.transform };
   const over = el('div', { class: 'stu-over', 'aria-hidden': 'true' }), captions = el('div', { class: 'stu-caps' });
@@ -342,6 +344,7 @@ function apply(box, presetId, clip) {
   if (placed) box.style.position = 'relative';
   frame.style.filter = cssFilter(look);
   if (p.flip) frame.style.transform = 'scaleX(-1)';
+  if (back) back.style.filter = cssFilter(look) + ' blur(22px) brightness(.62)';
   box.append(over);
   let gone = false;
   const paint = () => {
@@ -503,7 +506,7 @@ function exportVideo(file, preset, onProgress) {
     try {
       const playing = once(video, 'playing', 10000, 'The browser would not start the video. Press Export again.');
       video.play().catch(() => {}); await playing;
-      if (!cancelled) { recorder.start(1000); if (music) music.start(); started = true; hold(); raf = requestAnimationFrame(loop); }
+      if (!cancelled) { recorder.start(1000); if (music) music.start(0, Math.min(preset.musicStart, Math.max(0, music.buffer.duration - 1))); started = true; hold(); raf = requestAnimationFrame(loop); }
       await stopped;
     } finally { document.removeEventListener('visibilitychange', hold); }
     cancelAnimationFrame(raf);
@@ -1044,5 +1047,16 @@ function stop() {
   for (const s of [...live]) { if (s.pauseClip) s.pauseClip(); s.stop(); }
 }
 
-window.FightStudio = { mount, open, apply, stop, list: () => all().map(p => ({ id: p.id, name: p.name })) };
+// Songs for the automatic edit. The start point is the most intense stretch: loud, and full of sudden hits.
+async function addSong(f) {
+  const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 22050);
+  const a = await ctx.decodeAudioData(await f.arrayBuffer()), d = a.getChannelData(0), hop = Math.floor(a.sampleRate / 4), e = [];
+  for (let i = 0; i + hop <= d.length; i += hop) { let n = 0; for (let j = i; j < i + hop; j += 4) n += d[j] * d[j]; e.push(Math.sqrt(n / (hop / 4))); }
+  const span = Math.min(80, e.length), power = e.map((v, i) => v + 1.5 * Math.max(0, v - (e[i - 1] || 0)));
+  let sum = 0, best = -1, at = 0;
+  for (let i = 0; i < e.length; i++) { sum += power[i]; if (i >= span) sum -= power[i - span]; if (i >= span - 1 && sum > best + 1e-6) { best = sum; at = i - span + 1; } }
+  const id = 'song-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kept = await blobs.set(id, f);
+  return { id, name: f.name.replace(/\.[^.]+$/, '').slice(0, 80), start: at / 4, kept };
+}
+window.FightStudio = { addSong, removeSong: id => blobs.del(id), exportFile: (f, p, on) => exportVideo(f, clean(p), on), mount, open, apply, stop, list: () => all().map(p => ({ id: p.id, name: p.name })) };
 }());
