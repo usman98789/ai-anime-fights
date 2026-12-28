@@ -1,6 +1,6 @@
 # AI Anime Fights
 
-**Auto edit → Send 3 to Drive** takes three available clips from the dashboard, cleans embedded text, flips the picture horizontally, applies a color preset based on each thumbnail and adds your caption last. It saves vertical 1080 × 1920, 30 fps H.264 MP4s. The picture sits over a blurred background. The default caption is **makeanime.app** in one straight white line with a black outline, centered near the top. The edit keeps the original voices and sound effects at 100% and mixes your background track at 40% after matching loudness.
+**Push to G Drive** on **Clips** or **Saved** takes the next three available clips that aren't already in the destination, cleans embedded text, flips the picture horizontally, applies a color preset based on each thumbnail and adds your caption last. It saves vertical 1080 × 1920, 30 fps H.264 MP4s. The picture sits over a blurred background. The default caption is **makeanime.app** in one straight white line with a black outline, centered near the top. The edit keeps the original voices and sound effects at 100% and mixes your background track at 40% after matching loudness.
 
 ## Run with Google Drive for desktop
 
@@ -20,12 +20,16 @@ In your synced Google Drive folder, locate **AI Anime Fight Edits / 2 - Finished
 python -m tools.batch --serve --drive-dir "/path/to/AI Anime Fight Edits/2 - Finished edits"
 ```
 
-1. In **Clips**, set filters or save specific clips. Choose footage you have permission to edit.
-2. Open **Auto edit**. Use **Edit captions** to enter your lines, then choose one or select **Take turns**. Check **Saved only** to restrict the batch to saved clips that match your filters.
-3. Choose **Add music** and select a local MP3 up to 25 MiB. Confirm the track under **Background music**. It stays on this computer.
-4. Click **Send 3 to Drive**. Leave the terminal running. The browser tab can close. Google Drive for desktop handles syncing. Check its sync status for cloud confirmation.
+1. Use **Clips** to filter and sort, or **Saved** to limit the batch to your saved clips. Choose footage you have permission to edit.
+2. Click **Push to G Drive**. It uses the fixed **makeanime.app** preset every time, even if you changed the custom preview. It prefers your private `.batch/background.mp3` or the track supplied at startup. If neither is available, it uses the selected browser song or asks you to choose one. A quick push never starts without music.
+3. Watch progress above the clips. Keep the terminal running. You can close the browser after the job starts. Google Drive for desktop handles syncing. Check its sync status for cloud confirmation.
+4. Click again for the next three. The app skips existing filenames in the destination. It reports the actual count if your filters leave fewer than three usable clips.
 
-The button runs one batch per click. To run straight from the terminal, omit `--serve`. Without a settings file the command reads `data/clips.json` in Trending order and uses **makeanime.app**. For the same music on every run, keep a private track at `.batch/background.mp3`, pass `--song /path/to/track.mp3` or set `FIGHT_BACKGROUND_SONG`. A selection in the browser takes priority. With no track configured, the clips keep their original audio. The song starts at its strongest section, loops for longer clips, and fades out at the end.
+On the hosted dashboard, **Push to G Drive** opens the setup panel. With the local server running, choose **Open local dashboard with these clips** and press **Push to G Drive** there. This transfers the ordered clip IDs to the local tab. It never starts an upload just by opening a link. Use the local dashboard directly for one-click batches.
+
+For a custom batch, use **Auto edit → Send 3 to Drive**. Here you can choose your own captions, song and **Saved only** filter. An interrupted upload resumes with the same preset and order. Use the original button to finish it.
+
+The button runs one batch per click. To run straight from the terminal, omit `--serve`. Without a settings file the command reads `data/clips.json` in Trending order and uses **makeanime.app**. For the same music on every run, keep a private track at `.batch/background.mp3`, pass `--song /path/to/track.mp3` or set `FIGHT_BACKGROUND_SONG`. For custom batches, a selection in the browser takes priority. With no track configured, custom and command-line batches keep only the original audio. The song starts at its strongest section, loops for longer clips, and fades out at the end.
 
 ## Use your saved captions on another computer
 
@@ -35,7 +39,7 @@ The dashboard stores captions and saved clips in each browser for each site addr
 python -m tools.batch --settings drive-batch.json --song /path/to/track.mp3 --drive-dir "/path/to/AI Anime Fight Edits/2 - Finished edits"
 ```
 
-The static site can export settings. The local Python process performs downloads, rendering and Drive writes. Keep the dashboard data and thumbnails up to date by pulling changes from the source repository. A settings file only selects IDs found in the local dashboard.
+The static site can export settings and send a clip selection to the local dashboard. The local Python process performs downloads, rendering and Drive writes. Keep the dashboard data and thumbnails up to date by pulling changes from the source repository. A settings file only selects IDs found in the local dashboard.
 
 ## Upload directly with the Drive API
 

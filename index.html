@@ -34,7 +34,19 @@ nav a[aria-current]{background:#fff;color:#0f0e11}
 select{height:44px;border:2px solid var(--line);background:var(--bg);padding:0 8px;border-radius:0;font-weight:500}
 .seg{display:flex;border:2px solid var(--line)}.seg button{height:40px;border:0;background:none;padding:0 13px;font-weight:700}
 .seg button+button{border-inline-start:2px solid var(--line)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#n{margin:14px 0 10px;color:var(--dim)}
+#clipActions,#quickEdit{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+#clipActions{justify-content:space-between;margin:14px 0}
+#n,#quickEdit small{margin:0;color:var(--dim)}
+#quickEdit small{font-size:14px}
+#quickPush{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 18px;font-weight:700;background:var(--hit);color:#fff;border:2px solid var(--line);box-shadow:3px 3px var(--line)}
+#quickPush:disabled{cursor:default;opacity:.6;box-shadow:none}
+#quickPush:active:not(:disabled){transform:translate(2px,2px);box-shadow:none}
+#quickStatus,#quickSetup,#quickMusic,#quickImport{margin:0 0 14px;overflow-wrap:anywhere}
+#quickStatus:empty{display:none}
+#quickStatus,#quickSetup{padding:10px 14px;border-left:4px solid var(--hit);background:color-mix(in srgb,var(--ink) 5%,var(--bg))}
+#quickSetup p{margin:0 0 6px;max-width:78ch}
+#quickSetup a,#quickMusic button,#quickImport button{font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--hitink);border:none;background:transparent;padding:0}
+@media(max-width:640px){#quickEdit,#quickPush{width:100%}#quickEdit{gap:6px}#quickEdit small{font-size:13px}#clipActions{margin-top:10px}}
 @media(max-width:760px){#bar{position:static}#bar select{flex:1 1 calc(50% - 8px)}.seg{flex:1 1 100%}.seg button{flex:1;padding:0 4px}}
 </style>
 <div id="bar"><div class="w">
@@ -72,7 +84,21 @@ main{padding-bottom:60px}
 #undo button{height:44px;border:0;background:var(--hit);color:#fff;font-weight:700;padding:0 16px}
 </style>
 <main class="w">
-<section id="clips"><p id="n" role="status"></p><div id="grid"></div><p id="none" hidden></p><button id="more" hidden>Show more</button></section>
+<section id="clips">
+<div id="clipActions"><p id="n" role="status"></p>
+<div id="quickEdit"><small id="quickSummary">Next 3 · makeanime.app · Music 40%</small>
+<button id="quickPush" type="button" aria-describedby="quickSummary" disabled>
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
+<span id="quickLabel">Push to G Drive</span></button></div></div>
+<p id="quickImport" hidden>Using the selection from the hosted dashboard. <button type="button" id="clearImport">Clear selection</button></p>
+<div id="quickSetup" hidden>
+<p>Start the local dashboard on this computer to use your private song and Google Drive folder. Your current clip order will carry over.</p>
+<a href="https://github.com/usman98789/ai-anime-fights#run-with-google-drive-for-desktop" target="_blank" rel="noopener noreferrer">Setup guide</a> ·
+<a id="quickOpen" target="_blank" rel="noopener noreferrer">Open local dashboard with these clips</a>
+</div>
+<p id="quickMusic" hidden>Add your background song to use the 40% mix. <button type="button" id="quickAdd">Choose MP3</button></p>
+<p id="quickStatus" role="status"></p>
+<div id="grid"></div><p id="none" hidden></p><button id="more" hidden>Show more</button></section>
 <style>
 #pv h2{font:400 26px/1.1 var(--show);margin:28px 0 6px}#pv p{max-width:68ch;margin:0 0 12px}
 #add{display:flex;flex-wrap:wrap;gap:8px;max-width:760px}#link{flex:1 1 260px;height:48px;border:2px solid var(--line);background:var(--bg);padding:0 12px;border-radius:0}
@@ -190,9 +216,26 @@ function filteredClips(savedOnly){
   return D.filter(c=>{const K=key(c),t=(c.t+' '+c.by+' '+c.n).toLowerCase();
     return !hidden.has(K)&&(!savedOnly||saved.has(K))&&(!st.plat||c.p===st.plat)&&(c.a||0)>=since&&(c.v||0)>=+st.minv&&(c.o||0)>=+st.mino&&(!st.len||c.s!=null&&c.s>=lo&&c.s<hi)&&w.every(q=>t.includes(q))}).sort((a,b)=>f(b)-f(a));
 }
-function pick(){list=filteredClips(view==='saved')}
+// A hosted dashboard can pass IDs in the URL fragment. Never start work on page load.
+let imported=null;
+if(location.hostname==='127.0.0.1' && location.hash.startsWith('#drive=')){
+  imported=[...new Set(location.hash.slice(7).split(','))];
+  history.replaceState(null,'','#clips');
+}
+$('clearImport').onclick=()=>{imported=null;draw()};
+function pick(){
+  if(imported && view==='clips'){
+    const clips=new Map(D.map(c=>[key(c),c]));
+    list=imported.filter(k=>clips.has(k)&&!hidden.has(k)).map(k=>clips.get(k));
+  }else list=filteredClips(view==='saved');
+}
 function draw(keep){
-  pick();shown=0;$('grid').innerHTML='';grow(keep||60);
+  pick();
+  $('quickImport').hidden=!imported||view!=='clips';
+  if(view==='clips'&&imported)$('bar').hidden=true;
+  else if(view==='clips'||view==='saved')$('bar').hidden=false;
+  window.DriveBatch?.refresh();
+  shown=0;$('grid').innerHTML='';grow(keep||60);
   $('n').textContent=list.length?`${list.length} clip${list.length>1?'s':''}, ${num(list.reduce((s,c)=>s+(c.v||0),0))} views in total`:'';
   $('none').hidden=!!list.length||!D.length;$('none').textContent=view==='saved'&&!saved.size?'Nothing saved yet. Press Save under any clip to keep it here, in this browser.':'No clips match these filters. Try any date or any score.';
   $('nsaved').textContent=saved.size||''}
@@ -208,7 +251,7 @@ F.forEach(f=>$(f).onchange=e=>setF(f,e.target.value));$('q').oninput=e=>setF('q'
 const write=col=>store.set(col,[...(col==='saved'?saved:hidden)]);
 let last=null,ut;
 $('grid').onclick=e=>{const a=e.target.closest('.p');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();play(a.closest('.c').dataset.k,true);return}const b=e.target.closest('button');if(!b)return;const el=b.closest('.c'),K=el.dataset.k;
-  if(b.dataset.a==='save'){const on=!saved.has(K);on?saved.add(K):saved.delete(K);b.textContent=on?'Saved':'Save';b.setAttribute('aria-pressed',on);$('nsaved').textContent=saved.size||'';write('saved',K,on)}
+  if(b.dataset.a==='save'){const on=!saved.has(K);on?saved.add(K):saved.delete(K);b.textContent=on?'Saved':'Save';b.setAttribute('aria-pressed',on);$('nsaved').textContent=saved.size||'';write('saved',K,on);if(view==='saved')draw(shown)}
   else{hidden.add(K);write('hidden',K,true);last=K;draw(shown);$('undo').hidden=false;clearTimeout(ut);ut=setTimeout(()=>$('undo').hidden=true,7000)}};
 $('undo').lastElementChild.onclick=()=>{if(last){hidden.delete(last);write('hidden',last,false);last=null;draw(shown)}$('undo').hidden=true};
 
@@ -283,13 +326,13 @@ function autoUI(){const v=AutoEdit.get();if(document.activeElement!==$('atx'))$(
 $('amore').onclick=()=>{at+=3;phones()};$('ph').onclick=e=>{const b=e.target.closest('button');if(b){store.set('sty','auto');store.set('ver','e');$('ph').innerHTML='';pick();play(b.dataset.k,true)}};
 $('atx').oninput=e=>AutoEdit.set({texts:e.target.value.split('\n').slice(0,50)});$('atx').onchange=()=>{autoUI();phones()};
 $('apick').onchange=e=>{AutoEdit.set({text:e.target.value});phones()};$('aflip').onchange=e=>{AutoEdit.set({flip:e.target.checked});phones()};$('aall').onchange=e=>store.set('ver',e.target.checked?'e':'o');
-$('afs').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let bad=0,ok=0;for(const f of fs){$('asm').textContent=`Finding the best part of ${f.name}…`;try{const s=await FightStudio.addSong(f);AutoEdit.set({songs:[...AutoEdit.get().songs,s]});ok++}catch{bad++}}$('asm').textContent=(ok?`${ok} song${ok>1?'s':''} added.`:'')+(bad?` ${bad} could not be read as music.`:'');autoUI()};
+$('afs').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let bad=0,ok=0;for(const f of fs){$('asm').textContent=`Finding the best part of ${f.name}…`;try{const s=await FightStudio.addSong(f);AutoEdit.set({songs:[...AutoEdit.get().songs,s]});ok++}catch{bad++}}window.DriveBatch?.musicAdded(ok);$('asm').textContent=(ok?`${ok} song${ok>1?'s':''} added.`:'')+(bad?` ${bad} could not be read as music.`:'');autoUI()};
 $('asg').onclick=e=>{const b=e.target.closest('button');if(!b)return;FightStudio.removeSong(b.dataset.id);AutoEdit.set({songs:AutoEdit.get().songs.filter(s=>s.id!==b.dataset.id)});autoUI()};
 $('avf').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(abusy||!fs.length)return;abusy=true;$('avf').disabled=true;$('ph').innerHTML='';window.FightStudio.stop();let done=0;
   for(const [i,f] of fs.entries()){try{const p=AutoEdit.preset(await AutoEdit.still(f),i),r=await FightStudio.exportFile(f,p,x=>$('avm').textContent=`Video ${i+1} of ${fs.length}: ${Math.round(x*100)}%`).promise;
     const o=document.createElement('div'),a=document.createElement('a');o.className='pair';a.className='f k';a.href=URL.createObjectURL(r.blob);a.download=f.name.replace(/\.[^.]+$/,'')+'-edit.'+r.ext;a.textContent='Download edit';for(const [t,u] of [['Original',URL.createObjectURL(f)],[`Your edit: ${LOOK[p.look]||p.look}${p.song?', '+p.song.name:''}`,a.href]]){const g=document.createElement('figure'),h=document.createElement('figcaption'),m=document.createElement('video');h.textContent=t;m.src=u;m.controls=m.playsInline=true;m.preload='metadata';g.append(h,m);o.append(g)}o.append(a);$('aout').prepend(o);done++}catch(x){const li=document.createElement('p');li.textContent=`${f.name}: ${x.message}`;$('aout').prepend(li)}}
   $('avm').textContent=`${done} of ${fs.length} finished.`;abusy=false;$('avf').disabled=false;phones()};
-addEventListener('DOMContentLoaded',()=>DriveBatch.init(()=>filteredClips($('batchSaved').checked).map(key)));
+addEventListener('DOMContentLoaded',()=>DriveBatch.init(()=>filteredClips($('batchSaved').checked).map(key),()=>list.map(key)));
 let first=true;
 function route(){const h=location.hash.slice(1);
   if(h.startsWith('v-')){if(first){show('clips');first=false}if(!cur||'v-'+key(cur)!==h)play(h.slice(2));return}
