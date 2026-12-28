@@ -45,7 +45,7 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(self.cleanup.call_args.args, (original, original.stem))
         self.assertEqual(kwargs["cleanup"], "crop=iw:400:0:30")
         self.assertFalse(kwargs["silent"])
-        self.assertEqual((kwargs["clipvol"], kwargs["musicvol"]), (100, 40))
+        self.assertEqual((kwargs["clipvol"], kwargs["musicvol"]), (100, 60))
         self.assertEqual(kwargs["thumbnail"].stem, original.stem)
         temp.write_text(kwargs["text"])
         return {"dur": 5, "look": "neon"}

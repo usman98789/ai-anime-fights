@@ -70,7 +70,25 @@ class RenderTest(unittest.TestCase):
         ])
         return np.frombuffer(rgb, np.uint8).reshape(1920, 1080, 3)
 
-    def test_original_audio_over_quiet_looped_mp3(self):
+    def test_brand_clears_actual_picture_by_48_pixels_after_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            src, out = [Path(directory) / name for name in ("src.mp4", "out.mp4")]
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=gray:s=320x240:r=30:d=0.2",
+                "-c:v", "libx264", str(src),
+            ], check=True)
+            # The 4:3 picture becomes 16:9 after a crop. Detect its actual top
+            # at the left edge and the last row of the black caption outline.
+            for cleanup, top in [(None, 554), ("crop=iw:180:0:12", 656)]:
+                with self.subTest(cleanup=cleanup):
+                    render(src, out, look="bleach", text="makeanime.app", cleanup=cleanup)
+                    gray = self.frame(out)[:, :, 1]
+                    first = np.flatnonzero(gray[:, 20] > 100)[0]
+                    self.assertAlmostEqual(first, top, delta=2)
+                    bottom = np.where(gray[:first] < 12)[0].max() + 1
+                    self.assertAlmostEqual(first - bottom, 48, delta=2)
+
+    def test_original_audio_over_looped_mp3_at_sixty_percent(self):
         def samples(path):
             audio = subprocess.check_output([
                 "ffmpeg", "-v", "error", "-i", str(path), "-vn", "-ac", "1",
@@ -107,8 +125,9 @@ class RenderTest(unittest.TestCase):
                     spectrum = abs(np.fft.rfft(mixed[start:start + 4800]))
                     self.assertGreater(reference, 10)
                     self.assertAlmostEqual(spectrum[100] / reference, 1, delta=.1)
-                    self.assertGreater(spectrum[220] / spectrum[100], .26)
-                    self.assertLess(spectrum[220] / spectrum[100], .49)
+                    # LUFS matching weights the higher frequency more strongly.
+                    self.assertGreater(spectrum[220] / spectrum[100], .41)
+                    self.assertLess(spectrum[220] / spectrum[100], .68)
 
     def test_fit_flip_caption_and_silence(self):
         with tempfile.TemporaryDirectory() as directory:
