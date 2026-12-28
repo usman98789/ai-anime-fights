@@ -36,7 +36,7 @@ function preset(image, n, quiet) {
     : { text: line, x: .5, y: .17, size: 9, style: 'anime', color: '#ffd60a' };
   return { name: 'Auto edit', look: image ? pickLook(image, n) : 'teal', strength: 72, flip: v.flip, fit: 'fit', song,
     texts: line ? [caption] : [],
-    musicId: song && song.id, musicStart: song ? song.start : 0, musicVol: 40, clipVol: quiet ? 0 : 100 };
+    musicId: song && song.id, musicStart: song ? song.start : 0, musicVol: 60, clipVol: quiet ? 0 : 100 };
 }
 // Put a moving, zoomed, blurred copy behind a landscape clip. TikTok's own player already does this in a tall frame.
 function stage(box, clip, front) {

@@ -1,6 +1,6 @@
 # AI Anime Fights
 
-**Push to G Drive** on **Clips** or **Saved** takes the next three available clips that aren't already in the destination, cleans embedded text, flips the picture horizontally, applies a color preset based on each thumbnail and adds your caption last. It saves vertical 1080 × 1920, 30 fps H.264 MP4s. The picture sits over a blurred background. The default caption is **makeanime.app** in one straight white line with a black outline, centered near the top. The edit keeps the original voices and sound effects at 100% and mixes your background track at 40% after matching loudness.
+**Push to G Drive** on **Clips** or **Saved** takes the next three available clips that aren't already in the destination, cleans embedded text, flips the picture horizontally, applies a color preset based on each thumbnail and adds your caption last. It saves vertical 1080 × 1920, 30 fps H.264 MP4s. The picture sits over a blurred background. The default caption is **makeanime.app** in one straight white line with a black outline, centered 48 pixels above the picture when there is enough room, or near the top for full-height video. The edit keeps the original voices and sound effects at 100% and mixes your background track at 60% after matching loudness.
 
 ## Run with Google Drive for desktop
 

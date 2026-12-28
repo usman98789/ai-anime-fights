@@ -86,7 +86,7 @@ const TEXT_STYLES = [['bold', 'Bold'], ['outline', 'Outline'], ['box', 'Boxed'],
 const TEXT_COLOURS = [['#ffffff', 'White'], ['#ffd60a', 'Yellow'], ['#ff3b20', 'Red'], ['#38e1ff', 'Cyan'], ['#0f0e11', 'Black']];
 const MAX_TEXTS = 8;
 const caption = (text, x, y, size, style, color) => ({ text, x, y, size, style, color });
-const brandCaption = () => caption('makeanime.app', .5, .115, 9, 'bold', '#ffffff');
+const brandCaption = () => ({ ...caption('makeanime.app', .5, .17, 9, 'bold', '#ffffff'), followPicture: true });
 const clamp = (v, lo, hi, d) => { v = typeof v === 'number' && isFinite(v) ? v : d; return Math.min(hi, Math.max(lo, v)); };
 const colour = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#ffffff';
 const BUILT_IN = [
@@ -111,11 +111,14 @@ function clean(p) {
       // Upgrade the old Auto edit template without changing custom Studio positioning.
       if (text.trim().toLowerCase() === 'makeanime.app' && t.style === 'anime' &&
           t.color === '#ffd60a' && t.x === .5 && (t.y === .17 || t.y === .945)) return brandCaption();
+      const oldBrand = text === 'makeanime.app' && t.style === 'bold' && t.color === '#ffffff' &&
+        t.size === 9 && t.x === .5 && t.y === .115;
       return { text, x: clamp(t && t.x, 0, 1, .5), y: clamp(t && t.y, 0, 1, .2), size: clamp(t && t.size, 4, 20, 8),
+        followPicture: t?.followPicture === true || (oldBrand && t.followPicture == null),
         style: TEXT_STYLES.some(s => s[0] === (t && t.style)) ? t.style : 'outline', color: colour(t && t.color) };
     }),
     musicId: p.musicId ? String(p.musicId) : null, musicName: String(p.musicName || '').slice(0, 120),
-    musicStart: clamp(p.musicStart, 0, 3600, 0), musicVol: clamp(p.musicVol, 0, 100, 40), clipVol: clamp(p.clipVol, 0, 100, 100)
+    musicStart: clamp(p.musicStart, 0, 3600, 0), musicVol: clamp(p.musicVol, 0, 100, 60), clipVol: clamp(p.clipVol, 0, 100, 100)
   };
 }
 const copy = o => JSON.parse(JSON.stringify(o));
@@ -247,13 +250,25 @@ function drawText(c, t, L) {
 }
 // The width captions are sized against. Wide boxes use their height so text is not enormous.
 const baseWidth = (w, h) => Math.min(w, h * .75);
-function textCanvas(t, w, h) {
+// Use the actual video dimensions for files. Dashboard embeds may only have a landscape flag.
+function captionY(t, L, source, fit) {
+  if (!t.followPicture || t.text !== 'makeanime.app') return t.y;
+  const width = source?.videoWidth || source?.width, height = source?.videoHeight || source?.height;
+  const ratio = width && height ? width / height : source?.w ? 16 / 9 : 0;
+  if (!ratio) return .17;
+  const fittedHeight = fit === 'fill' ? OUT_H : Math.min(OUT_H, 2 * Math.round(OUT_W / ratio / 2));
+  measure.font = L.font;
+  const ink = measure.measureText(t.text);
+  const inkHeight = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent + L.px * .16;
+  return Math.max(.115, ((OUT_H - fittedHeight - inkHeight) / 2 - 48) / OUT_H);
+}
+function textCanvas(t, w, h, source, fit) {
   const base = baseWidth(w, h), k = base / REF, L = layout(t, w / k), c = document.createElement('canvas'), dpr = Math.min(3, window.devicePixelRatio || 1);
   const cw = (L.w + L.pad * 2) * k, ch = (L.h + L.pad * 2) * k;
   c.width = Math.ceil(cw * dpr); c.height = Math.ceil(ch * dpr); c.style.width = cw + 'px'; c.style.height = ch + 'px';
   const x = c.getContext('2d'); x.scale(c.width / cw * k, c.height / ch * k); x.translate(L.w / 2 + L.pad, L.h / 2 + L.pad);
   drawText(x, t, L);
-  return { canvas: c, w: L.w * k / w, h: L.h * k / h };               // text size as a share of the frame
+  return { canvas: c, w: L.w * k / w, h: L.h * k / h, y: captionY(t, L, source, fit) };
 }
 let fonts = null;
 function loadFonts() {
@@ -373,7 +388,10 @@ function apply(box, presetId, clip) {
   const paint = () => {
     const w = box.clientWidth, h = box.clientHeight;
     if (gone || !w || !h) return;
-    captions.replaceChildren(...p.texts.filter(t => t.text.trim()).map(t => { const c = textCanvas(t, w, h).canvas; c.style.left = t.x * 100 + '%'; c.style.top = t.y * 100 + '%'; return c; }));
+    captions.replaceChildren(...p.texts.filter(t => t.text.trim()).map(t => {
+      const { canvas, y } = textCanvas(t, w, h, clip, p.fit);
+      canvas.style.left = t.x * 100 + '%'; canvas.style.top = y * 100 + '%'; return canvas;
+    }));
   };
   const size = new ResizeObserver(paint); size.observe(box); loadFonts().then(paint);
   const sound = p.musicId || p.clipVol < 100 ? embedSound(frame, clip || {}, p) : null;
@@ -503,7 +521,8 @@ function exportVideo(file, preset, onProgress) {
     const c = canvas.getContext('2d', { alpha: false }), words = document.createElement('canvas');
     words.width = OUT_W; words.height = OUT_H;
     for (const t of preset.texts.filter(t => t.text.trim())) {        // captions do not move, so draw them once
-      const w = words.getContext('2d'); w.save(); w.translate(t.x * OUT_W, t.y * OUT_H); drawText(w, t, layout(t, OUT_W)); w.restore();
+      const w = words.getContext('2d'), L = layout(t, OUT_W);
+      w.save(); w.translate(t.x * OUT_W, captionY(t, L, video, preset.fit) * OUT_H); drawText(w, t, L); w.restore();
     }
     const paint = () => { if (gl.draw(video, preset)) { c.drawImage(gl.canvas, 0, 0); c.drawImage(words, 0, 0); } };
     if (video.currentTime > 0) { const s = once(video, 'seeked', 8000, 'That video could not be rewound.'); video.currentTime = 0; await s; }
@@ -762,14 +781,14 @@ function paintCaptions() {
   if (!w) return;
   ui.boxes = [];
   ui.caps.replaceChildren(...work.preset.texts.map((t, i) => {
-    const r = textCanvas(t, w, h); ui.boxes[i] = r;
+    const r = textCanvas(t, w, h, work.source === 'file' ? stage?.video : work.clip, work.preset.fit); ui.boxes[i] = r;
     const n = el('div', { class: 'stu-cap', tabindex: 0, role: 'group', 'data-i': i, 'aria-label': `Text: ${t.text}. Drag, or use the arrow keys, to move it.` }, r.canvas);
-    n.style.left = t.x * 100 + '%'; n.style.top = t.y * 100 + '%';
+    n.style.left = t.x * 100 + '%'; n.style.top = r.y * 100 + '%';
     n.classList.toggle('stu-sel', i === sel); n.hidden = !t.text.trim();
     n.addEventListener('pointerdown', e => dragText(e, n, i)); n.addEventListener('focus', () => selectText(i));
     n.addEventListener('keydown', e => {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
-      e.preventDefault(); const k = e.shiftKey ? .05 : .01; moveText(n, i, t.x + d[0] * k, t.y + d[1] * k);
+      e.preventDefault(); const k = e.shiftKey ? .05 : .01; moveText(n, i, t.x + d[0] * k, r.y + d[1] * k);
     });
     return n;
   }));
@@ -778,6 +797,8 @@ function paintCaptions() {
 }
 function moveText(node, i, x, y) {
   const t = work.preset.texts[i]; t.x = Math.round(clamp(x, 0, 1) * 1000) / 1000; t.y = Math.round(clamp(y, 0, 1) * 1000) / 1000;
+  t.followPicture = false;
+  if (ui.boxes[i]) ui.boxes[i].y = t.y;
   if (node) { node.style.left = t.x * 100 + '%'; node.style.top = t.y * 100 + '%'; }
   keepWork(); drawState();
 }
@@ -785,7 +806,7 @@ function dragText(e, node, i) {
   if (e.button) return;
   e.preventDefault(); node.focus({ preventScroll: true }); selectText(i); node.setPointerCapture(e.pointerId);
   ui.media.style.pointerEvents = 'none';                              // or the player underneath swallows the drag
-  const box = ui.phone.getBoundingClientRect(), t = work.preset.texts[i], dx = t.x - (e.clientX - box.left) / box.width, dy = t.y - (e.clientY - box.top) / box.height;
+  const box = ui.phone.getBoundingClientRect(), t = work.preset.texts[i], dx = t.x - (e.clientX - box.left) / box.width, dy = ui.boxes[i].y - (e.clientY - box.top) / box.height;
   const move = m => {
     let x = (m.clientX - box.left) / box.width + dx; const y = (m.clientY - box.top) / box.height + dy, snap = Math.abs(x - .5) < .02;
     if (snap) x = .5; ui.guide.hidden = !snap; moveText(node, i, x, y);
@@ -822,7 +843,7 @@ function covered(t, box) {
 function drawWarnings() {
   const bad = new Set(), lines = [];
   work.preset.texts.forEach((t, i) => {
-    const b = ui.boxes && ui.boxes[i], hit = b && t.text.trim() ? covered(t, b) : [];
+    const b = ui.boxes && ui.boxes[i], hit = b && t.text.trim() ? covered({ x: t.x, y: b.y }, b) : [];
     if (!hit.length) return;
     hit.forEach(z => bad.add(z.id));
     const short = t.text.trim().replace(/\s+/g, ' ');
@@ -836,7 +857,7 @@ function drawWarnings() {
 }
 function moveClear(i) {
   const t = work.preset.texts[i], b = ui.boxes[i], top = ZONES[0].h + b.h / 2 + .015, bottom = ZONES[2].y - b.h / 2 - .015;
-  const y = clamp(t.y, top, Math.max(top, bottom)), spots = [];
+  const y = clamp(b.y, top, Math.max(top, bottom)), spots = [];
   for (let k = 0; k <= 60; k++) for (const x of [t.x, .5, ZONES[1].x - b.w / 2 - .02]) spots.push([x, top + (bottom - top) * k / 60]);
   const good = spots.filter(([x, yy]) => x - b.w / 2 > -.02 && !covered({ x, y: yy }, b).length).sort((p, q) => Math.hypot(p[0] - t.x, p[1] - y) - Math.hypot(q[0] - t.x, q[1] - y))[0];
   if (good) moveText(ui.caps.children[i], i, good[0], good[1]); else toast('This text is too big to clear the buttons. Make it smaller.');
@@ -983,12 +1004,12 @@ function paintStage(what) {
     ui.phone.style.setProperty('--stu-f', f || 'brightness(1)'); ui.phone.style.setProperty('--stu-flip', p.flip ? -1 : 1);
     if (stage && stage.frame) { stage.frame.style.filter = f; sizeStage(); }
   }
-  if (!what || what === 'text') paintCaptions();
+  if (!what || what === 'text' || what === 'look') paintCaptions();
   if (stage && (!what || what === 'sound')) stage.sound();
   if (stage && stage.dirty !== undefined) stage.dirty = true;
 }
 function fileStage() {
-  const video = document.createElement('video'), url = URL.createObjectURL(file.blob), mine = file, s = { playing: false, dirty: true };
+  const video = document.createElement('video'), url = URL.createObjectURL(file.blob), mine = file, s = { video, playing: false, dirty: true };
   let gl, raf = 0, music = null, musicUrl = '', musicId = null, closed = false, last = 0, seen = -1;
   try { gl = new Renderer(540, 960); } catch (e) { note(e.message); URL.revokeObjectURL(url); return null; }
   video.playsInline = true; video.loop = true; video.src = url; video.className = 'stu-hidden';
@@ -1005,6 +1026,7 @@ function fileStage() {
   video.addEventListener('play', () => setPlaying(s, true)); video.addEventListener('pause', () => { setPlaying(s, false); if (music) music.pause(); });
   video.addEventListener('error', () => { if (!closed) note('This browser cannot play that video. Try an MP4 (H.264) or WebM.'); });
   video.addEventListener('loadeddata', () => {
+    if (stage === s) paintCaptions();
     if (mine.still) return;                                           // a small still for the look swatches
     const c = document.createElement('canvas'), k = 240 / Math.max(video.videoWidth, video.videoHeight); c.width = video.videoWidth * k; c.height = video.videoHeight * k;
     c.getContext('2d').drawImage(video, 0, 0, c.width, c.height); c.toBlob(b => { if (b && file === mine) { mine.still = URL.createObjectURL(b); ui.root.style.setProperty('--stu-pic', `url("${mine.still}")`); } }, 'image/jpeg', .8);

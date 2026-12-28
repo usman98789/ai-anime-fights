@@ -14,7 +14,7 @@ window.DriveBatch = (() => {
     const keys = visibleKeys();
     byId('quickPush').disabled = running || !keys.length;
     const count = Math.min(3, keys.length);
-    byId('quickSummary').textContent = (count ? 'Next ' + count : 'No matches') + ' · makeanime.app · Music 40%';
+    byId('quickSummary').textContent = (count ? 'Next ' + count : 'No matches') + ' · makeanime.app · Music 60%';
     byId('quickLabel').textContent = running ? 'Editing…' : worker?.local ? 'Render 3 locally' : 'Push to G Drive';
     if (!worker && keys.length) {
       byId('quickOpen').href = 'http://127.0.0.1:8715/#drive=' + keys.join(',');
