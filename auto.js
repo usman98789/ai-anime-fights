@@ -32,8 +32,10 @@ const load = url => new Promise(ok => { const i = new Image(); i.onload = () => 
 function preset(image, n, quiet) {
   const v = get(), lines = v.texts.filter(t => t.trim()), line = v.text === 'none' || !lines.length ? '' : v.text === 'rotate' ? lines[n % lines.length] : lines.includes(v.text) ? v.text : lines[0];
   const song = !quiet && v.songs.length ? v.songs[n % v.songs.length] : null;
+  const caption = line.trim().toLowerCase() === 'makeanime.app' ? FightStudio.brandCaption()
+    : { text: line, x: .5, y: .17, size: 9, style: 'anime', color: '#ffd60a' };
   return { name: 'Auto edit', look: image ? pickLook(image, n) : 'teal', strength: 72, flip: v.flip, fit: 'fit', song,
-    texts: line ? [{ text: line, x: .5, y: .17, size: 9, style: 'anime', color: '#ffd60a' }] : [],
+    texts: line ? [caption] : [],
     musicId: song && song.id, musicStart: song ? song.start : 0, musicVol: 40, clipVol: quiet ? 0 : 100 };
 }
 // Put a moving, zoomed, blurred copy behind a landscape clip. TikTok's own player already does this in a tall frame.
@@ -51,7 +53,8 @@ const thumb = c => `t/${encodeURIComponent(c.p + c.id)}.webp`;
 async function dress(box, clip, n, quiet) {
   const front = box.querySelector('iframe:not([data-back])'); if (!front) return null;
   stage(box, clip, front);
-  const p = preset(await load(thumb(clip)), n, quiet); if (clip.p === 'ig') p.texts.forEach(t => t.y = .945);
+  const p = preset(await load(thumb(clip)), n, quiet);
+  if (clip.p === 'ig') p.texts.forEach(t => { if (t.style === 'anime') t.y = .945; });
   if (!front.isConnected || !box.classList.contains('auto')) return null;
   FightStudio.apply(box, p, clip); return p;
 }

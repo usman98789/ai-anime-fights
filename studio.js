@@ -82,13 +82,15 @@ function stepMatrix(f, v) {
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 
 // ---------------------------------------------------------------- presets
-const TEXT_STYLES = [['outline', 'Outline'], ['box', 'Boxed'], ['anime', 'Impact'], ['clean', 'Clean']];
+const TEXT_STYLES = [['bold', 'Bold'], ['outline', 'Outline'], ['box', 'Boxed'], ['anime', 'Impact'], ['clean', 'Clean']];
 const TEXT_COLOURS = [['#ffffff', 'White'], ['#ffd60a', 'Yellow'], ['#ff3b20', 'Red'], ['#38e1ff', 'Cyan'], ['#0f0e11', 'Black']];
 const MAX_TEXTS = 8;
 const caption = (text, x, y, size, style, color) => ({ text, x, y, size, style, color });
+const brandCaption = () => caption('makeanime.app', .5, .115, 9, 'bold', '#ffffff');
 const clamp = (v, lo, hi, d) => { v = typeof v === 'number' && isFinite(v) ? v : d; return Math.min(hi, Math.max(lo, v)); };
 const colour = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#ffffff';
 const BUILT_IN = [
+  { id: 'b-makeanime', name: 'makeanime.app', look: 'teal', flip: true, texts: [brandCaption()] },
   { id: 'b-fight', name: 'Fight night', look: 'teal', texts: [caption('Wait for it', .5, .2, 11, 'anime', '#ffd60a')] },
   { id: 'b-blood', name: 'Blood moon', look: 'blood', texts: [caption('Final round', .5, .2, 12, 'anime', '#ff3b20')] },
   { id: 'b-mirror', name: 'Midnight mirror', look: 'cold', flip: true, texts: [caption('Who wins this?', .5, .18, 8, 'outline', '#ffffff')] },
@@ -104,10 +106,14 @@ function clean(p) {
   return {
     id: String(p.id || ''), name: String(p.name || 'Untitled').slice(0, 40), look: lookOf(p.look).id,
     strength: clamp(p.strength, 0, 100, 100), flip: !!p.flip, fit: p.fit === 'fill' ? 'fill' : 'fit',
-    texts: (Array.isArray(p.texts) ? p.texts : []).slice(0, MAX_TEXTS).map(t => ({
-      text: String(t && t.text || '').slice(0, 200), x: clamp(t && t.x, 0, 1, .5), y: clamp(t && t.y, 0, 1, .2), size: clamp(t && t.size, 4, 20, 8),
-      style: TEXT_STYLES.some(s => s[0] === (t && t.style)) ? t.style : 'outline', color: colour(t && t.color)
-    })),
+    texts: (Array.isArray(p.texts) ? p.texts : []).slice(0, MAX_TEXTS).map(t => {
+      const text = String(t && t.text || '').slice(0, 200);
+      // Upgrade the old Auto edit template without changing custom Studio positioning.
+      if (text.trim().toLowerCase() === 'makeanime.app' && t.style === 'anime' &&
+          t.color === '#ffd60a' && t.x === .5 && (t.y === .17 || t.y === .945)) return brandCaption();
+      return { text, x: clamp(t && t.x, 0, 1, .5), y: clamp(t && t.y, 0, 1, .2), size: clamp(t && t.size, 4, 20, 8),
+        style: TEXT_STYLES.some(s => s[0] === (t && t.style)) ? t.style : 'outline', color: colour(t && t.color) };
+    }),
     musicId: p.musicId ? String(p.musicId) : null, musicName: String(p.musicName || '').slice(0, 120),
     musicStart: clamp(p.musicStart, 0, 3600, 0), musicVol: clamp(p.musicVol, 0, 100, 40), clipVol: clamp(p.clipVol, 0, 100, 100)
   };
@@ -182,16 +188,19 @@ const REF = 1080;
 const DISPLAY = '"Dela Gothic One",Impact,sans-serif', BODY = '"Zen Kaku Gothic New","Arial Black",system-ui,sans-serif';
 const measure = document.createElement('canvas').getContext('2d');
 function layout(t, frameW) {
-  const fontFor = px => (t.style === 'clean' ? 500 : t.style === 'anime' ? 400 : 700) + ` ${px}px ` + (t.style === 'anime' ? DISPLAY : BODY);
+  const display = t.style === 'anime' || t.style === 'bold';
+  const fontFor = px => (t.style === 'clean' ? 500 : display ? 400 : 700) + ` ${px}px ` + (display ? DISPLAY : BODY);
   let px = t.size / 100 * REF, font = fontFor(px);
   measure.font = font;
-  const max = frameW * .92, wide = s => measure.measureText(s).width, lines = [];
+  const max = frameW * (t.style === 'bold' ? .80 : .92), wide = s => measure.measureText(s).width, lines = [];
   // A domain must stay intact and retain its case, even with a large display font.
   const domain = /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(t.text.trim());
   const source = domain ? t.text.trim() : t.style === 'anime' ? t.text.toUpperCase() : t.text;
   if (domain && wide(source) > max) {
-    px *= max * .98 / wide(source);
+    px = Math.max(1, Math.floor(px * max / wide(source)));
     measure.font = font = fontFor(px);
+    // Font hinting can round glyph widths up after resizing.
+    while (px > 1 && wide(source) > max) measure.font = font = fontFor(--px);
   }
   for (const para of source.split('\n')) {
     let line = '';
@@ -213,7 +222,14 @@ function layout(t, frameW) {
 function drawText(c, t, L) {
   c.font = L.font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   const px = L.px, at = i => (i - (L.lines.length - 1) / 2) * L.lh, each = fn => L.lines.forEach((s, i) => s && fn(s, at(i) + px * .03, L.widths[i], at(i)));
-  if (t.style === 'anime') {
+  if (t.style === 'bold') {
+    c.strokeStyle = '#000'; c.lineWidth = px * .16; c.fillStyle = t.color;
+    each((s, y, w, mid) => {
+      const metrics = c.measureText(s);
+      const center = mid + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+      c.strokeText(s, 0, center); c.fillText(s, 0, center);
+    });
+  } else if (t.style === 'anime') {
     c.transform(1, -.07, -.14, 1, 0, 0);
     c.strokeStyle = c.fillStyle = '#0f0e11'; c.lineWidth = px * .34; each((s, y) => c.strokeText(s, px * .05, y + px * .06));
     c.strokeStyle = '#fff'; c.lineWidth = px * .17; each((s, y) => c.strokeText(s, 0, y));
@@ -1065,5 +1081,5 @@ async function addSong(f) {
   const id = 'song-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kept = await blobs.set(id, f);
   return { id, name: f.name.replace(/\.[^.]+$/, '').slice(0, 80), start: at / 4, kept };
 }
-window.FightStudio = { addSong, getSong: id => /^song-[a-z0-9]+$/.test(id) ? blobs.get(id) : undefined, removeSong: id => blobs.del(id), exportFile: (f, p, on) => exportVideo(f, clean(p), on), mount, open, apply, stop, list: () => all().map(p => ({ id: p.id, name: p.name })) };
+window.FightStudio = { brandCaption, addSong, getSong: id => /^song-[a-z0-9]+$/.test(id) ? blobs.get(id) : undefined, removeSong: id => blobs.del(id), exportFile: (f, p, on) => exportVideo(f, clean(p), on), mount, open, apply, stop, list: () => all().map(p => ({ id: p.id, name: p.name })) };
 }());

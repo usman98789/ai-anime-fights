@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>AI anime fights</title><meta name="description" content="Watch AI-made anime fights from TikTok, YouTube and Instagram in one place, with views, outlier scores and lengths."><meta property="og:title" content="AI anime fights"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e4260c' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23fff' d='m11 7 14 9-14 9z'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="studio.css"><script src="studio.js" defer></script><script src="auto.js" defer></script><script src="batch.js" defer></script>
 <style>
+@font-face{font-family:"Dela Gothic One";src:url("tools/fonts/dela.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
 /* Manga page: white paper, black ink, one vermilion. Panels with ink borders and tight gutters. Night = ink ground. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0c0e);--ink:light-dark(#0f0e11,#f6f3ef);--dim:light-dark(#5b5860,#a9a4ae);--line:light-dark(#0f0e11,#3b3840);--soft:light-dark(#f1eeea,#1b191e);--hit:#e4260c;--hitink:light-dark(#c81f08,#ff6a50);--show:"Dela Gothic One",Impact,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -105,6 +106,7 @@ td:first-child{overflow-wrap:anywhere}td a{font-weight:700}td small{display:bloc
 #batch h2{margin:18px 0 8px}#batch p{max-width:80ch}#batch .row{align-items:center}
 #batch label{font-weight:700;display:flex;align-items:center;gap:8px}#batch input{width:20px;height:20px;accent-color:var(--hit)}
 #batchSong{max-width:100%;flex:0 1 330px}
+.stu-seg[aria-label="Text style"]{flex-wrap:wrap}
 #batch #batchTexts,#batch #batchAdd,#batch a{border:0;padding:0;display:inline;min-height:28px;font-size:14px;text-decoration:underline;text-underline-offset:3px;font-weight:700;color:var(--hitink)}
 #batch button:disabled{opacity:.55;cursor:default}#batch small{color:var(--dim)}#batchStatus{font-weight:700;overflow-wrap:anywhere}
 #batch ul{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#batch ul:empty,#batchStatus:empty{display:none}
@@ -114,6 +116,7 @@ td:first-child{overflow-wrap:anywhere}td a{font-weight:700}td small{display:bloc
 <section id="batch" aria-labelledby="batchTitle">
 <h2 id="batchTitle">3 edits to Drive</h2>
 <p>The next three available clips get an automatic tint, a horizontal flip and your selected caption. Original audio stays at 100% when available. Background music plays at 40%. Choose clips you have permission to edit.</p>
+<p><small>The local batch removes detected text before flipping the video and adding your caption. Browser previews still show the original text.</small></p>
 <div class="row"><label><input id="batchSaved" type="checkbox"> Saved only</label><small id="batchCount"></small><a href="#clips">Filter clips</a><button type="button" id="batchTexts">Edit captions</button></div>
 <div class="row" id="batchSound" hidden><label for="batchSong">Background music</label><select id="batchSong"></select><button type="button" id="batchAdd">Add music</button></div>
 <div class="row"><button id="batchRun" class="k" hidden>Send 3 to Drive</button><button id="batchExport">Save batch settings</button>
