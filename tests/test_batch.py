@@ -98,6 +98,14 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(self.dest.names(), {self.names[0]})
         self.assertEqual(self.fetch.call_count, 1)
 
+    def test_quick_push_does_not_silently_finish_custom_edits(self):
+        with patch.object(self.dest, "upload", side_effect=OSError("offline")):
+            with self.assertRaises(OSError):
+                self.run_job()
+        self.assertEqual(self.run_job(dict(self.settings, preset="makeanime")), [])
+        self.assertEqual(self.dest.names(), set())
+        self.assertEqual(self.run_job(), self.names[:3])
+
     def test_no_matches_does_not_broaden_selection(self):
         with self.assertRaises(ValueError):
             self.run_job({"keys": []})
