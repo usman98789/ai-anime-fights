@@ -15,6 +15,9 @@ from PIL import Image, ImageDraw, ImageFont
 WIDTH, HEIGHT = 1080, 1920
 FONT = Path(__file__).resolve().parent / "fonts" / "dela.ttf"
 BRAND = "makeanime.app"
+MUSIC_VOLUME = 60
+FIT = (f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=decrease:"
+       "force_divisible_by=2,setsar=1")
 LOOKS = {
  'teal':  "eq=contrast=1.24:saturation=1.3:brightness=0.02,colorbalance=rs=-0.06:bs=0.08:rh=0.05:bh=0.05",
  'cold':  "eq=contrast=1.3:saturation=0.7,colorbalance=bs=0.14:bh=0.18:rs=-0.05,vignette=PI/4.5",
@@ -182,8 +185,23 @@ def loudness(path, *, start=0, duration=None):
     return float(measured[-1])
 
 
+def foreground_top(path, cleanup):
+    """Measure the actual fitted picture, including rotation and cleanup crops."""
+    # Use the same FFmpeg chain as the foreground instead of guessing crop math.
+    filters = f"{cleanup},{FIT}" if cleanup else FIT
+    info = subprocess.check_output([
+        "ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-map", "0:v:0",
+        "-vf", filters, "-frames:v", "1", "-f", "framecrc", "-",
+    ], text=True)
+    dims = re.search(r"^#dimensions\s+0:\s*\d+x(\d+)", info, re.MULTILINE)
+    if not dims:
+        raise ValueError("Could not determine the fitted picture height.")
+    # The yuv420p overlay rounds its vertical position down to an even pixel.
+    return 2 * ((HEIGHT - int(dims.group(1))) // 4)
+
+
 def render(inp, out, *, look="auto", text="", flip=False, n=0, thumbnail=None,
-           silent=False, song=None, musicvol=40, clipvol=100, cleanup=None):
+           silent=False, song=None, musicvol=MUSIC_VOLUME, clipvol=100, cleanup=None):
     """Render one video. cleanup is a trusted, locally constructed FFmpeg filter chain."""
     w, h, dur, has_audio = probe(inp)
     if look not in LOOKS:
@@ -199,8 +217,7 @@ def render(inp, out, *, look="auto", text="", flip=False, n=0, thumbnail=None,
         "[a]scale=68:120:force_original_aspect_ratio=increase,crop=68:120,"
         "gblur=sigma=2,eq=contrast=0.45:brightness=-0.275:saturation=0.45,"
         "scale=1080:1920,setsar=1[bg]",
-        "[b]scale=1080:1920:force_original_aspect_ratio=decrease:"
-        "force_divisible_by=2,setsar=1[fg]",
+        f"[b]{FIT}[fg]",
         f"[bg][fg]overlay=(W-w)/2:(H-h)/2,{LOOKS[look]}[look]",
     ]
     audio = None
@@ -208,7 +225,7 @@ def render(inp, out, *, look="auto", text="", flip=False, n=0, thumbnail=None,
         start = song_start(song)
         cmd += ["-stream_loop", "-1", "-ss", f"{start:.2f}", "-i", str(song)]
         # Set one gain for the whole song to preserve the dynamics of speech and hits.
-        # At the default 40%, the music sits about 8 dB below the source.
+        # At the default 60%, the music sits about 4.4 dB below the source.
         gain = musicvol / 100
         if has_audio and clipvol > 0:
             delta = loudness(inp, duration=dur) - loudness(song, start=start, duration=dur)
@@ -232,11 +249,16 @@ def render(inp, out, *, look="auto", text="", flip=False, n=0, thumbnail=None,
         video = "[look]"
         if text.strip():
             layer = Path(tmp) / "caption.png"
-            caption(text).save(layer)
+            label = caption(text)
+            label.save(layer)
             idx = 2 if song and not silent else 1
             cmd += ["-i", str(layer)]
-            y = .115 if text.strip().lower() == BRAND else .17
-            filters.append(f"[look][{idx}:v:0]overlay=(W-w)/2:H*{y}-h/2[txt]")
+            if text.strip().lower() == BRAND:
+                y = max(round(HEIGHT * .115 - label.height / 2),
+                        foreground_top(inp, cleanup) - 48 - label.height)
+            else:
+                y = round(HEIGHT * .17 - label.height / 2)
+            filters.append(f"[look][{idx}:v:0]overlay=(W-w)/2:{y}[txt]")
             video = "[txt]"
         cmd += ["-filter_complex", ";".join(filters), "-map", video]
         if audio:
@@ -256,7 +278,7 @@ def main():
     parser.add_argument("--look", default="auto", help="auto or " + ", ".join(LOOKS))
     parser.add_argument("--text", default="")
     parser.add_argument("--song")
-    parser.add_argument("--musicvol", type=float, default=40)
+    parser.add_argument("--musicvol", type=float, default=MUSIC_VOLUME)
     parser.add_argument("--clipvol", type=float, default=100)
     parser.add_argument("--flip", action="store_true", help="Flip video left to right before captioning")
     parser.add_argument("--n", type=int, default=0, help="Dashboard clip index for look rotation")

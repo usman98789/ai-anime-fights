@@ -18,7 +18,7 @@ from filelock import FileLock, Timeout
 from .cleanup import source_cleanup
 from .dashboard_video import download, source
 from .drive_upload import DriveFolder
-from .fightedit import loudness, probe, render
+from .fightedit import MUSIC_VOLUME, loudness, probe, render
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNT = 3
@@ -149,7 +149,7 @@ def produce(clip, index, settings, work, report):
     cleanup = source_cleanup(original, key)
     report(f"Editing {key}" + (" · cleaning embedded text" if cleanup else ""))
     song = resolve_song(settings, work.parent / "songs")
-    result = render(original, temp, flip=True, silent=False, song=song, musicvol=40, clipvol=100, text=line,
+    result = render(original, temp, flip=True, silent=False, song=song, musicvol=MUSIC_VOLUME, clipvol=100, text=line,
                     thumbnail=ROOT / "t" / (key + ".webp"), n=index, cleanup=cleanup)
     w, h, seconds, audio = probe(temp)
     if ((w, h) != (1080, 1920) or not audio or abs(seconds - result["dur"]) > .15
@@ -249,7 +249,7 @@ def options():
     action.add_argument("--settings", type=Path, help="Use a drive-batch.json saved by Auto edit")
     action.add_argument("--serve", action="store_true", help="Open the local dashboard to run batches")
     parser.add_argument("--song", type=Path, default=os.getenv("FIGHT_BACKGROUND_SONG"),
-                        help="Private background audio file, mixed at 40%% after level matching")
+                        help=f"Private background audio file, mixed at {MUSIC_VOLUME}%% after level matching")
     args = parser.parse_args()
     if not args.drive_dir and not args.render_only:
         args.drive_folder = args.drive_folder or os.getenv("DRIVE_FOLDER_ID")
