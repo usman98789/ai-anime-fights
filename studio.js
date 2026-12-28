@@ -109,7 +109,7 @@ function clean(p) {
       style: TEXT_STYLES.some(s => s[0] === (t && t.style)) ? t.style : 'outline', color: colour(t && t.color)
     })),
     musicId: p.musicId ? String(p.musicId) : null, musicName: String(p.musicName || '').slice(0, 120),
-    musicStart: clamp(p.musicStart, 0, 3600, 0), musicVol: clamp(p.musicVol, 0, 100, 80), clipVol: clamp(p.clipVol, 0, 100, 100)
+    musicStart: clamp(p.musicStart, 0, 3600, 0), musicVol: clamp(p.musicVol, 0, 100, 40), clipVol: clamp(p.clipVol, 0, 100, 100)
   };
 }
 const copy = o => JSON.parse(JSON.stringify(o));
@@ -182,10 +182,17 @@ const REF = 1080;
 const DISPLAY = '"Dela Gothic One",Impact,sans-serif', BODY = '"Zen Kaku Gothic New","Arial Black",system-ui,sans-serif';
 const measure = document.createElement('canvas').getContext('2d');
 function layout(t, frameW) {
-  const px = t.size / 100 * REF, font = (t.style === 'clean' ? 500 : t.style === 'anime' ? 400 : 700) + ` ${px}px ` + (t.style === 'anime' ? DISPLAY : BODY);
+  const fontFor = px => (t.style === 'clean' ? 500 : t.style === 'anime' ? 400 : 700) + ` ${px}px ` + (t.style === 'anime' ? DISPLAY : BODY);
+  let px = t.size / 100 * REF, font = fontFor(px);
   measure.font = font;
   const max = frameW * .92, wide = s => measure.measureText(s).width, lines = [];
-  const source = t.style === 'anime' ? t.text.toUpperCase() : t.text;
+  // A domain must stay intact and retain its case, even with a large display font.
+  const domain = /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(t.text.trim());
+  const source = domain ? t.text.trim() : t.style === 'anime' ? t.text.toUpperCase() : t.text;
+  if (domain && wide(source) > max) {
+    px *= max * .98 / wide(source);
+    measure.font = font = fontFor(px);
+  }
   for (const para of source.split('\n')) {
     let line = '';
     for (const word of para.split(/\s+/)) {
@@ -241,7 +248,7 @@ function loadFonts() {
 
 // ---------------------------------------------------------------- sound for an embed
 const live = new Set();                                               // every sound session now running
-// Plays a preset's music in step with an embedded player, and turns the clip itself down.
+// Plays a preset's music in step with an embedded player at the selected levels.
 function embedSound(frame, clip, preset, report) {
   const say = report || (() => {});
   let music = null, musicId = null, url = '', playing = false, dead = false, last = 0, quiet = false, retry = null, heard = false;
@@ -875,7 +882,7 @@ async function takeMusic(f) {
   const url = URL.createObjectURL(f), probe = new Audio(); probe.preload = 'metadata'; probe.src = url;
   try { await once(probe, 'loadedmetadata', 8000, 'bad'); } catch (e) { return toast('That file would not play as music. Try an MP3.'); } finally { URL.revokeObjectURL(url); }
   const id = 'music-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kept = await blobs.set(id, f);
-  work.preset.musicId = id; work.preset.musicName = f.name.slice(0, 120); if (work.preset.clipVol === 100) work.preset.clipVol = 30;
+  work.preset.musicId = id; work.preset.musicName = f.name.slice(0, 120);
   changed('sound');
   toast(kept ? `${work.preset.musicName} added. Clip volume is ${work.preset.clipVol}%.` : 'Music added, but this browser will not keep it after a reload.');
 }
@@ -1058,5 +1065,5 @@ async function addSong(f) {
   const id = 'song-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kept = await blobs.set(id, f);
   return { id, name: f.name.replace(/\.[^.]+$/, '').slice(0, 80), start: at / 4, kept };
 }
-window.FightStudio = { addSong, removeSong: id => blobs.del(id), exportFile: (f, p, on) => exportVideo(f, clean(p), on), mount, open, apply, stop, list: () => all().map(p => ({ id: p.id, name: p.name })) };
+window.FightStudio = { addSong, getSong: id => /^song-[a-z0-9]+$/.test(id) ? blobs.get(id) : undefined, removeSong: id => blobs.del(id), exportFile: (f, p, on) => exportVideo(f, clean(p), on), mount, open, apply, stop, list: () => all().map(p => ({ id: p.id, name: p.name })) };
 }());

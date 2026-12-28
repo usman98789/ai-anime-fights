@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.py[cod]
+.batch/
+.env
+client_secret*.json
+credentials*.json
+drive-token*.json
+drive-batch*.json
+.DS_Store
+
+edits/
+
+# Keep source clips and background tracks private.
+*.mp3
+*.mp4
+*.m4a
+*.wav
