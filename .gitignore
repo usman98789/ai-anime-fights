@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 .batch/
 .env
+.env.*
+instagram-batch*.json
 client_secret*.json
 credentials*.json
 drive-token*.json

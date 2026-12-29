@@ -1,6 +1,5 @@
 numpy>=1.24
 Pillow>=10
 yt-dlp[default]>=2025.12.08
-google-api-python-client>=2.100,<3
-google-auth-oauthlib>=1.2,<2
+requests>=2.31,<3
 filelock>=3.12,<5
