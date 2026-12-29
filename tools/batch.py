@@ -1,4 +1,4 @@
-"""Take the next three eligible dashboard clips through Auto edit and into Drive."""
+"""Take the next three eligible dashboard clips through Auto edit and publish to Instagram."""
 import argparse
 import filecmp
 import hashlib
@@ -17,7 +17,7 @@ from filelock import FileLock, Timeout
 
 from .cleanup import source_cleanup
 from .dashboard_video import download, source
-from .drive_upload import DriveFolder
+from .post_bridge import HANDLE, PostBridge, PostBridgeError, read_key
 from .fightedit import MUSIC_VOLUME, loudness, probe, render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -110,10 +110,12 @@ def caption_for(settings, index):
 
 
 class Directory:
-    """Use a mounted Google Drive folder, or a local output folder for testing."""
+    """Render to a local folder without publishing."""
+    publishes = False
+
     def __init__(self, path):
         self.path = Path(path).expanduser().resolve()
-        self.folder_id = str(self.path)
+        self.destination_id = str(self.path)
         if not self.path.is_dir():
             raise ValueError("Choose an existing destination folder.")
 
@@ -161,8 +163,26 @@ def produce(clip, index, settings, work, report):
     return target
 
 
+def work_directory(destination, work_root):
+    return work_root / hashlib.sha256(destination.destination_id.encode()).hexdigest()[:16]
+
+
+def pending_publication(destination, *, work_root=ROOT / ".batch"):
+    """Expose only the identity and progress of a stopped publication."""
+    if not destination.publishes:
+        return None
+    try:
+        data = (work_directory(destination, work_root) / "pending.json").read_bytes()
+    except FileNotFoundError:
+        return None
+    state = json.loads(data)
+    remaining = state["remaining"]
+    return {"id": hashlib.sha256(data).hexdigest(), "next": clip_key(remaining[0][1]),
+            "count": min(len(remaining), COUNT - len(state["saved"]))}
+
+
 def run_batch(destination, settings, report=print, *, work_root=ROOT / ".batch"):
-    work = work_root / hashlib.sha256(destination.folder_id.encode()).hexdigest()[:16]
+    work = work_directory(destination, work_root)
     work.mkdir(exist_ok=True, parents=True)
     try:
         with FileLock(work / "run.lock", timeout=0):
@@ -173,13 +193,23 @@ def run_batch(destination, settings, report=print, *, work_root=ROOT / ".batch")
 
 def _run(destination, settings, report, work):
     journal = work / "pending.json"
+    if not isinstance(settings, dict):
+        raise ValueError("Expected a dashboard settings object.")
+    if destination.publishes:
+        # Check again under the lock in case another tab finished or advanced
+        # the old queue between displaying the prompt and the confirmation.
+        active = pending_publication(destination, work_root=work.parent)
+        if (active and active["id"]) != settings.get("resumeId"):
+            raise PostBridgeError("Batch changed. Check the dashboard and confirm the current selection.")
     existing = destination.names()
+    completed_label = "Published" if destination.publishes else "Saved"
+    action = "Publishing" if destination.publishes else "Saving"
     if journal.exists():
         state = json.loads(journal.read_text(encoding="utf-8"))
         # Do not let one dashboard button silently finish a different preset.
         previous = state["settings"].get("preset")
-        if previous != settings.get("preset"):
-            button = "Push to G Drive" if previous == "makeanime" else "Auto edit"
+        if not destination.publishes and previous != settings.get("preset"):
+            button = "the Clips or Saved button" if previous == "makeanime" else "Auto edit"
             report(f"Resume the interrupted batch using {button} before starting another preset.")
             return []
         report("Resuming the previous batch with its saved order and texts.")
@@ -187,10 +217,8 @@ def _run(destination, settings, report, work):
         candidates = state["remaining"]
         sent = state["saved"]
         for name in sent:
-            report(f"Saved {name}")
+            report(f"{completed_label} {name}")
     else:
-        if not isinstance(settings, dict):
-            raise ValueError("Expected a dashboard settings object.")
         caption_for(settings, 0)
         clips = json.loads((ROOT / "data" / "clips.json").read_text(encoding="utf-8"))
         candidates = queue(clips, settings)
@@ -198,13 +226,15 @@ def _run(destination, settings, report, work):
             raise ValueError("No matching clips. Check the dashboard filters and refresh the list.")
         sent = []
 
-    resolve_song(settings, work.parent / "songs")
+    song = resolve_song(settings, work.parent / "songs")
+    if destination.publishes and not song:
+        raise PostBridgeError("Choose a background track before publishing.")
     for pos, (index, clip) in enumerate(candidates):
         if len(sent) >= COUNT:
             break
         key = clip_key(clip)
         name = f"fight-{key}.mp4"
-        # The first item in a saved journal was fully rendered. Drive may
+        # The first item in a saved journal was fully rendered. The destination may
         # have accepted it just before the connection dropped. Verify again.
         resume = pos == 0 and journal.exists()
         if not resume and name in existing:
@@ -227,10 +257,10 @@ def _run(destination, settings, report, work):
         pending.write_text(json.dumps({"settings": settings, "remaining": candidates[pos:],
                                        "saved": sent}), encoding="utf-8")
         pending.replace(journal)
-        report(f"Saving {len(sent)+1} of {COUNT} · {name}")
+        report(f"{action} {len(sent)+1} of {COUNT} · {name}")
         receipt = destination.upload(path)
         sent.append(name)
-        report(f"Saved {name} · {receipt}")
+        report(f"{completed_label} {name} · {receipt}")
     # Keep local renders until every upload has been acknowledged.
     journal.unlink(missing_ok=True)
     for completed in work.glob("fight-*.mp4"):
@@ -242,24 +272,36 @@ def _run(destination, settings, report, work):
 def options():
     parser = argparse.ArgumentParser(description=__doc__)
     dest = parser.add_mutually_exclusive_group()
-    dest.add_argument("--drive-folder", help="Drive folder ID (or set DRIVE_FOLDER_ID)")
-    dest.add_argument("--drive-dir", type=Path, help="Existing Google Drive for desktop directory")
+    dest.add_argument("--check", action="store_true", help="Verify the Instagram connection without posting")
+    dest.add_argument("--publish", action="store_true", help=f"Publish now to Instagram @{HANDLE}")
+    dest.add_argument("--resume", action="store_true", help="Continue the previous Instagram publication")
     dest.add_argument("--render-only", type=Path, help="Write MP4s locally without uploading")
     action = parser.add_mutually_exclusive_group()
-    action.add_argument("--settings", type=Path, help="Use a drive-batch.json saved by Auto edit")
+    action.add_argument("--settings", type=Path, help="Use an instagram-batch.json saved by Auto edit")
     action.add_argument("--serve", action="store_true", help="Open the local dashboard to run batches")
     parser.add_argument("--song", type=Path, default=os.getenv("FIGHT_BACKGROUND_SONG"),
                         help=f"Private background audio file, mixed at {MUSIC_VOLUME}%% after level matching")
     args = parser.parse_args()
-    if not args.drive_dir and not args.render_only:
-        args.drive_folder = args.drive_folder or os.getenv("DRIVE_FOLDER_ID")
-        if not args.drive_folder:
-            parser.error("Set DRIVE_FOLDER_ID or choose --drive-dir, --drive-folder or --render-only.")
+    if args.serve and (args.check or args.publish or args.resume):
+        parser.error("Choose --serve alone for the interactive Instagram dashboard.")
+    if (args.check or args.resume) and args.settings:
+        parser.error("--settings requires --publish or --render-only.")
+    if not (args.serve or args.render_only or args.check or args.publish or args.resume):
+        parser.error("Choose --serve, --check, --render-only DIR or --publish.")
     return args
 
 
 def main():
     args = options()
+    if args.render_only:
+        os.environ.pop("POST_BRIDGE_API_KEY", None)
+        args.render_only.mkdir(parents=True, exist_ok=True)
+        destination = Directory(args.render_only)
+    else:
+        destination = PostBridge(read_key(), ROOT / ".batch" / "instagram" / HANDLE)
+        print(f"Post Bridge verified Instagram @{HANDLE}.", flush=True)
+        if args.check:
+            return 0
     if not importlib.util.find_spec("yt_dlp"):
         raise RuntimeError("Install the project dependencies from requirements.txt.")
     if not all(shutil.which(cmd) for cmd in ("ffprobe", "ffmpeg")):
@@ -269,10 +311,13 @@ def main():
     langs = subprocess.check_output(["tesseract", "--list-langs"], text=True).splitlines()
     if "eng" not in langs:
         raise RuntimeError("Install the English language data for Tesseract OCR.")
-    if args.render_only:
-        args.render_only.mkdir(parents=True, exist_ok=True)
-    destination = (DriveFolder(args.drive_folder) if args.drive_folder
-                   else Directory(args.drive_dir or args.render_only))
+    if args.resume:
+        active = pending_publication(destination)
+        if not active:
+            raise PostBridgeError("No interrupted Instagram batch to resume.")
+        return 0 if len(run_batch(destination, {"resumeId": active["id"]})) == COUNT else 1
+    if args.publish and pending_publication(destination):
+        raise PostBridgeError("An Instagram batch was interrupted. Use --resume to continue the original selection.")
     song = args.song or (ROOT / ".batch" / "background.mp3")
     song_id = None
     if args.song or song.is_file():
@@ -282,9 +327,16 @@ def main():
         from .dashboard_server import serve
         serve(destination, local=bool(args.render_only), song_id=song_id)
         return 0
-    settings = json.loads(args.settings.read_text(encoding="utf-8")) if args.settings else {}
+    settings = {}
+    if args.settings:
+        selected = json.loads(args.settings.read_text(encoding="utf-8"))
+        if not isinstance(selected, dict) or not selected.get("keys"):
+            raise ValueError("Expected exported dashboard settings with selected clips.")
+        settings = {key: selected[key] for key in ("keys", "texts", "text") if key in selected}
     if song_id:
         settings["songId"] = song_id
+    if args.publish and not settings.get("songId"):
+        raise ValueError("Choose --song or place the background track at .batch/background.mp3.")
     sent = run_batch(destination, settings, report=lambda msg: print(msg, flush=True))
     return 0 if len(sent) == COUNT else 1
 
