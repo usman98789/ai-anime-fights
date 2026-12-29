@@ -1,4 +1,5 @@
 """Offline batch, source selection, recovery and dashboard checks."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -146,7 +147,36 @@ class BatchTests(unittest.TestCase):
                 self.run_job({"songId": key})
         self.fetch.assert_not_called()
 
-    def test_silent_export_is_not_sent_to_drive(self):
+    def test_silent_export_is_never_sent(self):
         with patch.object(batch, "probe", return_value=(1080, 1920, 5, False)):
             self.assertEqual(self.run_job(), [])
         self.assertEqual(self.dest.names(), set())
+
+    def test_pending_publication_requires_explicit_resume_of_this_exact_queue(self):
+        self.dest.publishes = True
+        song = b"background"
+        song_id = hashlib.sha256(song).hexdigest()
+        (self.work / "songs").mkdir(parents=True)
+        (self.work / "songs" / song_id).write_bytes(song)
+        quick = dict(self.settings, preset="makeanime", songId=song_id)
+        with patch.object(self.dest, "upload", side_effect=OSError("Temporary failure")):
+            with self.assertRaises(OSError):
+                self.run_job(quick)
+        pending = batch.pending_publication(self.dest, work_root=self.work)
+        self.assertEqual((pending["next"], pending["count"]), (self.keys[0], 3))
+        for settings in (quick, dict(quick, keys=self.keys[::-1]), {"resumeId": "stale"}):
+            with self.assertRaises(batch.PostBridgeError):
+                self.run_job(settings)
+        self.assertEqual(self.dest.names(), set())
+        resume = {"resumeId": pending["id"]}
+        self.assertEqual(self.run_job(resume), self.names[:3])
+        self.assertIsNone(batch.pending_publication(self.dest, work_root=self.work))
+        with self.assertRaises(batch.PostBridgeError):
+            self.run_job(resume)
+        self.assertEqual(self.dest.names(), set(self.names[:3]))
+
+    def test_missing_music_stops_publication_before_download(self):
+        self.dest.publishes = True
+        with self.assertRaisesRegex(batch.PostBridgeError, "background track"):
+            self.run_job()
+        self.fetch.assert_not_called()
