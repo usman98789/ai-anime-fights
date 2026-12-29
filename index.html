@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>AI anime fights</title><meta name="description" content="Watch AI-made anime fights from TikTok, YouTube and Instagram in one place, with views, outlier scores and lengths."><meta property="og:title" content="AI anime fights"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e4260c' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23fff' d='m11 7 14 9-14 9z'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="studio.css"><script src="studio.js?v=c1def4f653" defer></script><script src="auto.js?v=ac43286bb7" defer></script><script src="batch.js?v=0962f8faa0" defer></script>
+<link rel="stylesheet" href="studio.css"><script src="studio.js?v=c1def4f653" defer></script><script src="auto.js?v=ac43286bb7" defer></script><script src="batch.js?v=513971c917" defer></script>
 <style>
 @font-face{font-family:"Dela Gothic One";src:url("tools/fonts/dela.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
 /* Manga page: white paper, black ink, one vermilion. Panels with ink borders and tight gutters. Night = ink ground. */
@@ -26,7 +26,7 @@ nav a{min-height:44px;display:flex;align-items:center;gap:7px;padding:0 16px;tex
 nav a[aria-current]{background:#fff;color:#0f0e11}
 </style>
 <header><div class="w"><div><h1>AI anime fights</h1><p id="up">Loading clips…</p></div>
-<nav aria-label="Views"><a href="#clips" id="n-clips">Clips</a><a href="#saved" id="n-saved">Saved <span id="nsaved"></span></a><a href="#auto" id="n-auto">Auto edit</a><a href="#studio" id="n-studio">Studio</a><a href="#pages" id="n-pages">Pages</a></nav></div></header>
+<nav aria-label="Views"><a href="#clips" id="n-clips">Clips</a><a href="#saved" id="n-saved">Saved <span id="nsaved"></span></a><a href="https://kite-reels-queue.trimraccoon128.chatgpt.site/" target="_blank" rel="noopener noreferrer" aria-label="Manage private Reel schedule for @kitemakesgames">Schedule</a><a href="#auto" id="n-auto">Auto edit</a><a href="#studio" id="n-studio">Studio</a><a href="#pages" id="n-pages">Pages</a></nav></div></header>
 <style>
 #bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
 #bar .w{display:flex;flex-wrap:wrap;gap:8px;padding-block:10px;align-items:center}
@@ -39,7 +39,9 @@ select{height:44px;border:2px solid var(--line);background:var(--bg);padding:0 8
 #n,#quickEdit small{margin:0;color:var(--dim)}
 #quickEdit small{display:block;font-size:14px}
 #quickAccount{font-size:15px}
-#quickPush{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 18px;font-weight:700;background:var(--hit);color:#fff;border:2px solid var(--line);box-shadow:3px 3px var(--line)}
+.scheduleLink{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;min-height:44px;font-weight:700;background:var(--hit);color:#fff;border:2px solid var(--line);box-shadow:3px 3px var(--line);text-decoration:none}
+.scheduleLink:hover{filter:brightness(.92)}
+#quickPush{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 12px;font-weight:700;background:var(--bg);color:var(--ink);border:2px solid var(--line)}
 #quickPush:disabled{cursor:default;opacity:.6;box-shadow:none}
 #quickPush:active:not(:disabled){transform:translate(2px,2px);box-shadow:none}
 #quickStatus,#quickSetup,#quickMusic,#quickImport{margin:0 0 14px;overflow-wrap:anywhere}
@@ -49,7 +51,7 @@ select{height:44px;border:2px solid var(--line);background:var(--bg);padding:0 8
 #quickStatus,#quickSetup{padding:10px 14px;border-left:4px solid var(--hit);background:color-mix(in srgb,var(--ink) 5%,var(--bg))}
 #quickSetup p{margin:0 0 6px;max-width:78ch}
 #quickSetup a,#quickMusic button,#quickImport button{font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--hitink);border:none;background:transparent;padding:0}
-@media(max-width:640px){#quickEdit,#quickPush{width:100%}#quickEdit{gap:6px}#quickEdit small{font-size:13px}#clipActions{margin-top:10px}}
+@media(max-width:640px){#quickEdit,#quickPush,.scheduleLink{width:100%}#quickEdit{gap:6px}#quickEdit small{font-size:13px}#clipActions{margin-top:10px}}
 @media(max-width:760px){#bar{position:static}#bar select{flex:1 1 calc(50% - 8px)}.seg{flex:1 1 100%}.seg button{flex:1;padding:0 4px}}
 </style>
 <div id="bar"><div class="w">
@@ -77,6 +79,9 @@ main{padding-bottom:60px}
 .d{bottom:9px}.l{top:8px}
 .t{margin:7px 0 0;font-weight:700;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .m{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--dim)}
+.m .queue{display:inline-flex;align-items:center;min-height:44px;padding:0 5px;font-weight:700;color:var(--hitink);text-decoration:none}
+.m .queue:hover{text-decoration:underline}
+@media(max-width:840px){.m{flex-wrap:wrap;justify-content:space-between}.m span{flex-basis:100%!important}.m .queue{padding:0 2px}}
 .m span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m button{border:0;background:none;min-width:36px;height:44px;padding:0 6px;font-size:14px;font-weight:700;color:var(--dim)}
 .m button:hover,.m button[aria-pressed=true]{color:var(--hitink)}
@@ -89,13 +94,16 @@ main{padding-bottom:60px}
 <main class="w">
 <section id="clips">
 <div id="clipActions"><p id="n" role="status"></p>
-<div id="quickEdit"><div><strong id="quickAccount">Instagram @kitemakesgames</strong><small id="quickSummary">Next 3 · makeanime.app · Music 60%</small></div>
+<div id="quickEdit"><div><strong id="quickAccount">Instagram @kitemakesgames</strong><small id="quickSummary">makeanime.app · Music 60%</small></div>
+<a class="scheduleLink" href="https://kite-reels-queue.trimraccoon128.chatgpt.site/" target="_blank" rel="noopener noreferrer">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18m-14 5h4"/></svg>
+Schedule &amp; add URL</a>
 <button id="quickPush" type="button" aria-describedby="quickAccount quickSummary" disabled>
 <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M7 3l4 6m3-6 4 6"/><path fill="currentColor" stroke="none" d="M10 12v6l5-3z"/></svg>
-<span id="quickLabel">Publish 3 Reels</span></button></div></div>
+<span id="quickLabel">Manual batch</span></button></div></div>
 <p id="quickImport" hidden>Using the selection from the hosted dashboard. <button type="button" id="clearImport">Clear selection</button></p>
 <div id="quickSetup" hidden>
-<p>Start the local dashboard with Post Bridge, then open these clips to review and confirm public posting to @kitemakesgames. Only the clip order carries over.</p>
+<p>Manual batches are extra posts outside the daily schedule. Start the local dashboard to review and publish up to three clips now. Only the clip order carries over.</p>
 <a href="https://github.com/usman98789/ai-anime-fights#setup" target="_blank" rel="noopener noreferrer">Setup guide</a> ·
 <a id="quickOpen" target="_blank" rel="noopener noreferrer">Open local dashboard with these clips</a>
 </div>
@@ -149,10 +157,10 @@ td:first-child{overflow-wrap:anywhere}td a{font-weight:700}td small{display:bloc
 <p><small>The local batch removes detected text before flipping the video and adding your caption. Browser previews still show the original text.</small></p>
 <div class="row"><label><input id="batchSaved" type="checkbox"> Saved only</label><small id="batchCount"></small><a id="batchFilter" href="#clips">Filter clips</a><button type="button" id="batchTexts">Edit captions</button></div>
 <div class="row" id="batchSound" hidden><label for="batchSong">Background music</label><select id="batchSong"></select><button type="button" id="batchAdd">Add music</button></div>
-<div class="row"><button id="batchRun" class="k" aria-describedby="batchAccount batchHint" disabled>Publish 3 Reels</button><button id="batchExport">Save batch settings</button>
+<div class="row"><button id="batchRun" class="k" aria-describedby="batchAccount batchHint" disabled>Publish 3 now</button><button id="batchExport">Save batch settings</button>
 <small id="batchHint"></small></div>
 <div id="batchSetup" hidden>
-<p>Start the local dashboard with Post Bridge, then confirm public posting to @kitemakesgames there. Only clip order carries over. Set custom captions and music on the local dashboard before publishing.</p>
+<p>Manual batches post outside the daily schedule. Confirm public posting on the local dashboard. Only clip order carries over. Set custom captions and music on the local dashboard before publishing.</p>
 <p><a href="https://github.com/usman98789/ai-anime-fights#setup" target="_blank" rel="noopener noreferrer">Setup guide</a> ·
 <a id="batchOpen" target="_blank" rel="noopener noreferrer">Open local dashboard with these clips</a></p>
 </div>
@@ -218,7 +226,7 @@ function card(c,big){
   const K=key(c),v=c.v==null?'Views hidden':num(c.v);
   return `<article class="c${big?' big':''}" data-k="${esc(K)}"><a class="p" href="#v-${esc(K)}" aria-label="Play ${esc(c.t)}, ${v} views"><img src="t/${encodeURIComponent(K)}.webp" alt="" loading="lazy" decoding="async">
 ${c.o!=null?`<span class="o${c.o>=10?' h':''}" title="${esc(num(c.m))} is typical for this page">${x(c.o)}</span>`:''}<span class="l">${PN[c.p]||''}</span><i class="pl"></i><b>${v}${c.v==null?'':'<small>views</small>'}</b>${c.s!=null?`<span class="d">${len(c.s)}</span>`:''}</a>
-<p class="t">${esc(c.t)}</p><div class="m"><span title="@${esc(c.by)}">@${esc(c.by)} · ${ago(c.a)}</span><button data-a="save" aria-pressed="${saved.has(K)}">${saved.has(K)?'Saved':'Save'}</button><button data-a="hide" aria-label="Hide this clip">Hide</button></div></article>`}
+<p class="t">${esc(c.t)}</p><div class="m"><span title="@${esc(c.by)}">@${esc(c.by)} · ${ago(c.a)}</span><a class="queue" href="https://kite-reels-queue.trimraccoon128.chatgpt.site/#url=${encodeURIComponent(c.u)}" title="Open the private schedule with this video" target="_blank" rel="noopener noreferrer">Queue</a><button data-a="save" aria-pressed="${saved.has(K)}">${saved.has(K)?'Saved':'Save'}</button><button data-a="hide" aria-label="Hide this clip">Hide</button></div></article>`}
 const val={hot:c=>(c.v||0)/Math.max(1,(Date.now()/1e3-(c.a||0))/86400),v:c=>c.v||0,o:c=>c.o||0,a:c=>c.a||0,s:c=>c.s||0};
 function filteredClips(savedOnly){
   const w=st.q.toLowerCase().split(/\s+/).filter(Boolean),[lo,hi]=(st.len||'0-99999').split('-').map(Number),since=+st.days?Date.now()/1e3-st.days*86400:0,f=val[st.sort]||val.hot;

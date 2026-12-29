@@ -14,7 +14,7 @@ window.InstagramBatch = (() => {
     if (loopback && !worker) return checking || running ? 'Connecting…' : 'Reconnect';
     if (running) return worker.local ? 'Editing…' : 'Publishing…';
     if (pendingBatch()) return 'Resume batch';
-    return worker?.local ? 'Render 3 locally' : 'Publish 3 Reels';
+    return worker?.local ? 'Render 3 locally' : loopback ? 'Publish 3 now' : 'Manual batch';
   }
   function refresh() {
     const batchKeys = getKeys(), n = batchKeys.length;
@@ -25,9 +25,8 @@ window.InstagramBatch = (() => {
     byId('batchExport').disabled = !n;
     const keys = visibleKeys();
     byId('quickPush').disabled = checking || running || (needsSelection && !keys.length);
-    const count = Math.min(3, keys.length);
-    byId('quickSummary').textContent = (count ? 'Next ' + count : 'No matches') + ' · makeanime.app · Music 60%';
-    const mode = !loopback ? 'Hosted preview' : worker ? 'Local worker connected' : checking ? 'Connecting…' : 'Disconnected';
+    byId('quickSummary').textContent = 'makeanime.app · Music 60%';
+    const mode = !loopback ? 'Daily schedule' : worker ? 'Local worker connected' : checking ? 'Connecting…' : 'Disconnected';
     byId('quickAccount').textContent = byId('batchAccount').textContent = worker?.local
       ? 'Local render only · No publishing' : mode + ' · Instagram @' + account;
     byId('quickLabel').textContent = byId('batchRun').textContent = actionLabel();
@@ -163,7 +162,7 @@ window.InstagramBatch = (() => {
       }
       byId('quickMusic').hidden = true;
       if (!worker.local) {
-        if (!window.confirm(`Publish up to 3 new clips publicly as Instagram Reels on @${account} now via Post Bridge?\n\nEach Instagram caption will say “makeanime.app”.`)) return;
+        if (!window.confirm(`Publish up to 3 new clips publicly as Instagram Reels on @${account} now via Post Bridge, outside your daily schedule?\n\nEach Instagram caption will say “makeanime.app”.`)) return;
         batch.publishTo = account;
       }
     }

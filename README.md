@@ -1,12 +1,18 @@
 # AI Anime Fights
 
-**Publish 3 Reels** takes the next three eligible dashboard clips in order and publishes them individually through Post Bridge to **Instagram [@kitemakesgames](https://www.instagram.com/kitemakesgames/)**. It asks for confirmation first. There is no recurring schedule.
+[**Manage the private publishing queue**](https://kite-reels-queue.trimraccoon128.chatgpt.site/) for [@kitemakesgames](https://www.instagram.com/kitemakesgames/). The automatic schedule starts at one Reel every 24 hours. The cloud worker runs while the browser and your computer are closed. No local setup is needed to control it.
+
+- Choose **1**, **2**, **3** or **4–12** Reels per day. Posts are evenly spaced, so 2 means 12 hours apart and 3 means 8 hours apart. Use **Pause queue** to pause automation. A post already processing on Instagram may finish.
+- Paste a public video link in **Add a video**, or click **Queue** under a [dashboard clip](https://usman98789.github.io/ai-anime-fights/) to prefill it. Confirm with **Add to queue**. Links are processed in order on hourly checks and get priority over new dashboard picks. A slot already confirmed with Post Bridge stays booked.
+- Supported public HTTPS links include Instagram Reels and video posts, YouTube videos and Shorts, TikTok, Vimeo, and direct MP4, MOV, M4V or WebM files. Use videos you can share. Private, expiring, blocked, silent, music-tagged or unsupported sources may fail. Direct files are limited to 500 MiB. The queue reports failures.
+- When the queue is empty, the worker uses an unposted dashboard clip, starting with the two reviewed clips, then eligible trending clips with Instagram first. Automatic sources are 4–90 seconds long. Posts and retries are tracked privately by clip ID. Manual batches use a separate history.
+- The worker sends one edited file per Reel and waits for Post Bridge to confirm its scheduled time. It checks Instagram results on subsequent runs. Processing delays or unavailable video sources can delay a post. The worker never sends a burst of missed posts.
 
 Each video is a vertical 1080 × 1920 H.264 MP4 at 30 fps. The worker cleans detected text before mirroring the picture, chooses a color preset from the thumbnail and adds a blurred background. It places **makeanime.app** in straight white lettering with a black outline, centered 48 pixels above the picture when space allows. Full-height clips use a top inset. The mix keeps original sound at 100% with the selected song at 60% after loudness matching. The Instagram caption is **makeanime.app**.
 
 ## Setup
 
-The [hosted dashboard](https://usman98789.github.io/ai-anime-fights/) shows the catalog. A local Python worker renders and publishes so your Post Bridge key stays private.
+The following optional setup is for manual batches and local renders. The private schedule uses a separate cloud worker. Keep service credentials outside the repository.
 
 Install Python 3.10+, FFmpeg with ffprobe, libx264 and the delogo filter, and Tesseract with English data. On macOS use `brew install ffmpeg tesseract`. On Ubuntu use `sudo apt install ffmpeg tesseract-ocr tesseract-ocr-eng`. Windows users should put the tools on PATH. Node.js 22+ helps with YouTube downloads.
 
@@ -30,16 +36,16 @@ Paste your Post Bridge key at the hidden terminal prompt, or supply it through t
 
 Keep your background song in `.batch/background.mp3`, pass `--song /path/to/track.mp3` at startup, or choose a song on the local dashboard. Audio files are excluded from Git. The private project bundle includes the supplied song.
 
-## Publish a batch
+## Publish a manual batch
 
-1. Open **Clips** or **Saved** on the local dashboard. Filter and sort the clips you have permission to share. From the hosted site, use **Publish 3 Reels** and then **Open local dashboard with these clips** to transfer only the ordered clip IDs. Opening a link never publishes.
-2. Click **Publish 3 Reels** on the local dashboard. Check the account and confirm public posting. The quick button always uses the branded preset and prefers the worker's default song. **Auto edit** lets you change the on-video captions and music for a custom batch.
+1. Open **Clips** or **Saved** on the local dashboard. Filter and sort the clips you have permission to share. From the hosted site, use **Manual batch** and then **Open local dashboard with these clips** to transfer only the ordered clip IDs. Opening a link never publishes.
+2. Click **Publish 3 now** on the local dashboard. Check the account and confirm public posting. The quick button always uses the branded preset and prefers the worker's default song. **Auto edit** lets you change the on-video captions and music for a custom batch.
 3. Keep the terminal running. The worker skips unavailable clips, sources without audible original sound, and clips it has already published. It checks every render for audio and video before upload. It waits for a successful Post Bridge result on the selected Instagram account and shows a link when available.
 4. The next click starts another batch. If fewer than three clips qualify, the dashboard reports the actual count.
 
 **Resume batch** appears after an interrupted upload. Check the clip ID in the confirmation. Resuming uses the previous selection, captions and music. Each Reel starts as a Post Bridge draft, so the worker can save the post ID before publishing. It rechecks that ID after an interruption. If Instagram reports failure, review the post in Post Bridge before continuing. A timeout alone does not mean publishing failed.
 
-Keep the private `.batch` folder when updating or moving the project. It contains song files, the interrupted batch and local publication receipts. Duplicate detection uses those receipts, so a fresh copy cannot recognize videos posted by another installation or by hand. Use one worker for this account. Earlier Drive exports remain untouched and do not count as Instagram publications.
+Keep the private `.batch` folder when updating or moving the project. It contains song files, the interrupted batch and local publication receipts. Duplicate detection uses those receipts, so a fresh local copy cannot recognize videos posted by another installation, the private scheduler or by hand. Use one worker for this account. Earlier Drive exports remain untouched and do not count as Instagram publications.
 
 ## Terminal options
 
